@@ -153,6 +153,12 @@
 .howBottom { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 24px 48px; margin-top: 40px; }
 .howBottom p { color: var(--landing-muted); max-width: 400px; line-height: 1.7; font-size: 14px; margin: 0; }
 .textLink { display: inline-flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 550; min-height: 44px; }
+.faq { padding-block: 40px 100px; scroll-margin-top: 96px; max-width: 860px; }
+.faq h2 { text-align: center; margin-bottom: 36px; }
+.faqList { display: grid; gap: 12px; }
+.faqList details { border: 1px solid var(--landing-line); border-radius: 20px; padding: 20px 24px; }
+.faqList summary { cursor: pointer; font-weight: 550; font-size: 16px; list-style-position: outside; }
+.faqList p { color: var(--landing-muted); font-size: 15px; line-height: 1.7; margin: 12px 0 0; }
 .cta { position: relative; padding: 90px 24px 100px; border-radius: 60px; background: var(--scene-bg); color: var(--scene-ink); overflow: hidden; isolation: isolate; }
 .ctaLight { display: none; }
 .ctaInner { text-align: center; max-width: 850px; margin: auto; }

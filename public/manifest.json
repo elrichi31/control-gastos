@@ -9,6 +9,8 @@
   "orientation": "portrait",
   "scope": "/",
   "lang": "es",
+  "id": "/",
+  "categories": ["finance", "productivity"],
   "shortcuts": [
     { "name": "Nuevo gasto", "short_name": "Gasto", "url": "/dashboard?gasto=normal", "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Nuevo gasto recurrente", "short_name": "Recurrente", "url": "/dashboard?gasto=recurrente", "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96", "type": "image/png" }] }

@@ -1,0 +1,36 @@
+# BethaSpend
+
+> BethaSpend (https://bethaspend.com) es una aplicación web gratuita de control de gastos personales, desarrollada por Bethalabs. Permite registrar gastos, fijar presupuestos mensuales por categoría, automatizar gastos recurrentes y ver estadísticas de los hábitos de gasto. Está en español, funciona como PWA instalable y ofrece un servidor MCP con OAuth para asistentes de IA.
+
+Datos clave:
+- Categoría: finanzas personales / control de gastos / presupuesto mensual.
+- Precio: gratis.
+- Idioma: español.
+- Plataformas: web, y PWA instalable en Android, iOS y escritorio.
+- Desarrollador: Bethalabs (https://bethalabs.com).
+- Las secciones con datos del usuario (dashboard, gastos, presupuestos, estadísticas) son privadas y requieren iniciar sesión; no tienen contenido público.
+
+## Páginas públicas
+
+- [Inicio](https://bethaspend.com/): qué es BethaSpend, funcionalidades y preguntas frecuentes.
+- [Crear cuenta](https://bethaspend.com/auth/register): registro gratuito.
+- [Iniciar sesión](https://bethaspend.com/auth/login): acceso a la cuenta.
+
+## Funcionalidades
+
+- Registro de gastos en segundos, con categorías, etiquetas y métodos de pago.
+- Presupuestos mensuales por categoría con seguimiento de cuánto queda disponible.
+- Gastos recurrentes (mensuales o semanales) que se registran automáticamente.
+- Estadísticas visuales: gasto por categoría, evolución y comparación mes a mes.
+- Importación de movimientos bancarios desde el correo, con revisión manual.
+- Compras en el exterior con cálculo de impuesto.
+
+## Integración con asistentes de IA
+
+- BethaSpend expone un servidor MCP (Model Context Protocol) protegido con OAuth 2.0; el usuario autoriza explícitamente cada conexión y puede revocarla.
+- Metadatos OAuth: https://bethaspend.com/.well-known/oauth-protected-resource y https://bethaspend.com/.well-known/oauth-authorization-server
+
+## Opcional
+
+- [Contenido extendido para LLMs](https://bethaspend.com/llms-full.txt)
+- [Sitemap](https://bethaspend.com/sitemap.xml)

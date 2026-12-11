@@ -52,10 +52,11 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - robots.txt / sitemap.xml / llms.txt / opengraph-image (SEO: crawlers sin sesion)
      * - manifest.json / sw.js / workbox-*.js (la PWA los pide sin sesion;
      *   si pasan por el middleware se redirigen al login y no se instala)
      * - public files (public directory)
      */
-    '/((?!api|\\.well-known/oauth-protected-resource|\\.well-known/oauth-authorization-server|_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|webmanifest)$).*)',
+    '/((?!api|\\.well-known/oauth-protected-resource|\\.well-known/oauth-authorization-server|_next/static|_next/image|favicon.ico|manifest.json|robots.txt|sitemap.xml|llms.txt|llms-full.txt|opengraph-image|twitter-image|sw.js|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|webmanifest|txt|xml)$).*)',
   ],
 }
