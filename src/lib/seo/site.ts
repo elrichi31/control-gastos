@@ -8,7 +8,7 @@ export const SITE_KEYWORDS = [
   'control de gastos', 'app de gastos personales', 'presupuesto mensual', 'gastos recurrentes',
   'finanzas personales', 'administrar dinero', 'registro de gastos', 'ahorro', 'BethaSpend',
 ]
-export const ORG = { name: 'Bethalabs', url: 'https://bethalabs.com' }
+export const ORG = { name: 'Zenlorlabs', url: 'https://zenlorlabs.com' }
 
 /** Rutas públicas e indexables; todo lo demás requiere sesión. */
 export const PUBLIC_PATHS = ['/', '/auth/login', '/auth/register']
@@ -26,5 +26,5 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Cómo funcionan los presupuestos?', a: 'Estableces un límite por categoría para cada mes y BethaSpend te muestra cuánto has gastado y cuánto te queda disponible antes de tu próximo gasto.' },
   { q: '¿Puedo instalar BethaSpend en mi teléfono?', a: 'Sí. BethaSpend es una PWA: puedes instalarla desde tu navegador en Android, iOS o escritorio y usarla como una app más.' },
   { q: '¿Puedo usar BethaSpend desde ChatGPT u otros asistentes de IA?', a: 'Sí. BethaSpend ofrece un servidor MCP con autenticación OAuth para que asistentes compatibles consulten y registren tus gastos con tu permiso explícito.' },
-  { q: '¿Quién desarrolla BethaSpend?', a: 'BethaSpend es desarrollado por Bethalabs.' },
+  { q: '¿Quién desarrolla BethaSpend?', a: 'BethaSpend es desarrollado por Zenlorlabs.' },
 ]

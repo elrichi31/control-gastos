@@ -1,13 +1,13 @@
 # BethaSpend
 
-> BethaSpend (https://bethaspend.com) es una aplicación web gratuita de control de gastos personales, desarrollada por Bethalabs. Permite registrar gastos, fijar presupuestos mensuales por categoría, automatizar gastos recurrentes y ver estadísticas de los hábitos de gasto. Está en español, funciona como PWA instalable y ofrece un servidor MCP con OAuth para asistentes de IA.
+> BethaSpend (https://bethaspend.com) es una aplicación web gratuita de control de gastos personales, desarrollada por Zenlorlabs. Permite registrar gastos, fijar presupuestos mensuales por categoría, automatizar gastos recurrentes y ver estadísticas de los hábitos de gasto. Está en español, funciona como PWA instalable y ofrece un servidor MCP con OAuth para asistentes de IA.
 
 Datos clave:
 - Categoría: finanzas personales / control de gastos / presupuesto mensual.
 - Precio: gratis.
 - Idioma: español.
 - Plataformas: web, y PWA instalable en Android, iOS y escritorio.
-- Desarrollador: Bethalabs (https://bethalabs.com).
+- Desarrollador: Zenlorlabs (https://zenlorlabs.com).
 - Las secciones con datos del usuario (dashboard, gastos, presupuestos, estadísticas) son privadas y requieren iniciar sesión; no tienen contenido público.
 
 ## Páginas públicas
