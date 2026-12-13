@@ -1,6 +1,6 @@
 # 💰 BethaSpend
 
-Sistema de gestión de gastos personales desarrollado por **Bethalabs**. Incluye presupuestos mensuales, gastos recurrentes automatizados y análisis estadístico.
+Sistema de gestión de gastos personales desarrollado por **Zenlorlabs**. Incluye presupuestos mensuales, gastos recurrentes automatizados y análisis estadístico.
 
 ## 🚀 Características
 

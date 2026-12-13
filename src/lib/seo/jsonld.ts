@@ -12,7 +12,7 @@ export function landingJsonLd() {
         applicationCategory: 'FinanceApplication', operatingSystem: 'Web, Android, iOS (PWA)', inLanguage: 'es',
         image: `${SITE_URL}/opengraph-image`, publisher: { '@id': `${SITE_URL}/#org` },
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        featureList: ['Registro de gastos', 'Presupuestos mensuales por categoría', 'Gastos recurrentes automáticos', 'Categorías y etiquetas', 'Estadísticas de gasto', 'Servidor MCP para asistentes de IA'],
+        featureList: ['Registro de gastos', 'Presupuestos mensuales por categoría', 'Gastos recurrentes automáticos', 'Categorías y etiquetas', 'Estadísticas de gasto', 'Sugerencias de categoría y método de pago', 'Compras en el exterior con ISD e IVA', 'Exportación de gastos en CSV y JSON', 'App instalable (PWA)', 'Modo claro y oscuro', 'Eliminar cuenta y datos', 'Servidor MCP para asistentes de IA como ChatGPT'],
       },
       { '@type': 'FAQPage', '@id': `${SITE_URL}/#faq`, mainEntity: FAQ.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ],

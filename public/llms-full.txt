@@ -24,6 +24,9 @@ Datos clave:
 - Estadísticas visuales: gasto por categoría, evolución y comparación mes a mes.
 - Importación de movimientos bancarios desde el correo, con revisión manual.
 - Compras en el exterior con cálculo de impuesto.
+- Sugerencias de categoría y método de pago al escribir, según el historial del usuario.
+- Filtros y agrupación de gastos por día, semana o mes, y exportación en CSV o JSON.
+- Modo claro y oscuro, y eliminación de la cuenta con todos sus datos cuando el usuario lo decida.
 
 ## Integración con asistentes de IA
 

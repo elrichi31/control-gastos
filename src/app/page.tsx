@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Navbar, Hero, Features, HowItWorks, FAQ, CTA, Footer } from "@/components/landing"
+import { Navbar, Hero, Features, MoreFeatures, Assistants, HowItWorks, FAQ, CTA, Footer } from "@/components/landing"
 import { LandingMotion } from '@/components/landing/LandingMotion'
 import { landingJsonLd, serializeJsonLd } from "@/lib/seo/jsonld"
 
@@ -12,6 +12,8 @@ export default function LandingPage() {
       <Navbar />
       <Hero />
       <Features />
+      <MoreFeatures />
+      <Assistants />
       <HowItWorks />
       <FAQ />
       <CTA />

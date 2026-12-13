@@ -287,3 +287,39 @@
 @media (prefers-reduced-motion:reduce) {
   .landing *,.landing *::before,.landing *::after { animation: none !important; transition-duration: 0ms !important; scroll-behavior: auto !important; }
   }
+
+/* Más funciones */
+.more { padding-block: 100px 0; scroll-margin-top: 96px; }
+.moreGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.moreItem { background: var(--scene-bg); border: 1px solid var(--scene-line); border-radius: 28px; padding: 26px 24px 28px; }
+.moreIcon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: var(--scene-card); color: var(--landing-accent); margin-bottom: 20px; }
+.moreItem h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 8px; }
+.moreItem p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--landing-muted); }
+
+/* Integración con asistentes de IA (MCP) */
+.assistants { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); align-items: center; gap: 56px; padding-block: 120px 40px; scroll-margin-top: 96px; }
+.assistantsTag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--landing-line); border-radius: 999px; background: var(--landing-soft); font-size: 13px; margin-bottom: 22px; }
+.assistantsCopy h2 { font-size: clamp(32px,4vw,52px); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; margin: 0 0 20px; text-wrap: balance; }
+.assistantsCopy > p { margin: 0 0 22px; font-size: 16px; line-height: 1.7; color: var(--landing-muted); max-width: 520px; }
+.assistantsList { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 11px; }
+.assistantsList li { display: flex; align-items: center; gap: 11px; font-size: 15px; }
+.assistantsList svg { color: var(--landing-accent); }
+.assistantsBrands { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.brandChip { display: inline-flex; align-items: center; gap: 9px; padding: 10px 18px; border: 1px solid var(--landing-line); border-radius: 999px; background: var(--scene-card); font-size: 15px; font-weight: 600; }
+.assistantsCopy .assistantsNote { font-size: 13px; margin: 0 0 18px; }
+.chat { display: flex; flex-direction: column; gap: 14px; padding: 32px; background: var(--scene-bg); border: 1px solid var(--scene-line); border-radius: 36px; }
+.bubble { max-width: 86%; padding: 14px 18px; border-radius: 22px; font-size: 15px; line-height: 1.55; }
+.bubble strong { font-weight: 650; }
+.bubbleUser { align-self: flex-end; background: var(--landing-accent); color: var(--on-accent); border-bottom-right-radius: 7px; }
+.bubbleAi { align-self: flex-start; background: var(--scene-card); border: 1px solid var(--scene-line); border-bottom-left-radius: 7px; }
+.bubbleDone { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--landing-accent); margin-bottom: 4px; }
+@media (max-width:1100px) { .moreGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width:1000px) { .assistants { grid-template-columns: 1fr; gap: 36px; padding-block: 90px 24px; } }
+@media (max-width:760px) {
+  .more { padding-block: 64px 0; }
+  .moreGrid { grid-template-columns: 1fr; gap: 12px; }
+  .moreItem { border-radius: 24px; padding: 22px 20px 24px; }
+  .assistants { padding-block: 64px 8px; }
+  .chat { padding: 20px 16px; border-radius: 28px; }
+  .bubble { max-width: 92%; font-size: 14px; }
+}
