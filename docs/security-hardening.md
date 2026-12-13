@@ -10,7 +10,7 @@ Comprueba con dos cuentas de prueba y datos ficticios que el bloqueo/cambio de c
 
 ## Aplicación / proxy
 
-Mantener `NEXTAUTH_URL` con el origen HTTPS público efectivo, por ejemplo `https://spend.zenlorlabs.com`. No se deriva la autorización de `Host`, `X-Forwarded-Host` ni la URL interna del proxy. Las escrituras con sesión web requieren un `Origin` que coincida exactamente; cuerpos de mutación requieren `Content-Type: application/json`. Los clientes con Bearer verificado conservan acceso sin Origin, pero también deben usar JSON si envían cuerpo. Los DELETE/POST sin cuerpo siguen permitidos con el origen/autenticación apropiados.
+Mantener `NEXTAUTH_URL` con el origen HTTPS público efectivo, por ejemplo `https://bethaspend.com`. No se deriva la autorización de `Host`, `X-Forwarded-Host` ni la URL interna del proxy. Las escrituras con sesión web requieren un `Origin` que coincida exactamente; cuerpos de mutación requieren `Content-Type: application/json`. Los clientes con Bearer verificado conservan acceso sin Origin, pero también deben usar JSON si envían cuerpo. Los DELETE/POST sin cuerpo siguen permitidos con el origen/autenticación apropiados.
 
 Los gastos POST/PUT validan monto positivo, finito y máximo de 999999999 con dos decimales; descripción no vacía hasta 500 caracteres; fecha real YYYY-MM-DD; IDs positivos seguros y booleanos. PATCH parcial vía PUT y etiquetas conservan su contrato. No se aceptan cambios de propietario ni IDs inconsistentes entre URL y cuerpo.
 

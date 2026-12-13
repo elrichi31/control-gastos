@@ -10,7 +10,7 @@ test('production image defaults authentication to the public HTTPS origin and se
   const runtime = dockerfile.slice(dockerfile.lastIndexOf('FROM '))
   const match = runtime.match(/NEXTAUTH_URL=(https:\/\/[^\s]+)/)
   assert.ok(match, 'Production image is missing its public HTTPS auth URL')
-  assert.equal(match[1], 'https://spend.zenlorlabs.com')
+  assert.equal(match[1], 'https://bethaspend.com')
   const cookieFile = path.join(path.dirname(require.resolve('next-auth')), 'core/lib/cookie.js')
   const { defaultCookies } = require(cookieFile)
   const cookies = defaultCookies(new URL(match[1]).protocol === 'https:')
