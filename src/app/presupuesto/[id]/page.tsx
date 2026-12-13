@@ -7,7 +7,8 @@ import { useSearchParams } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import dynamic from "next/dynamic"
-const ExpenseModal = dynamic(() => import("@/components/presupuesto/ExpenseModal"))
+// Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
+const ExpenseModal = dynamic(() => import("@/components/presupuesto/ExpenseModal"), { loading: () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo editor…</p> })
 import { BudgetDetailsContent } from "@/components/presupuesto/BudgetDetailsContent"
 import { MonthOverview, monthProgress } from "@/components/presupuesto/MonthOverview"
 import Link from "next/link"

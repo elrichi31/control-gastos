@@ -10,7 +10,8 @@ import dynamic from 'next/dynamic'
 import { Pencil, Receipt, CreditCard, Calendar } from 'lucide-react'
 import type { Expense } from '@/services/expenses'
 
-const EditExpenseDialog = dynamic(() => import('@/components/gastos/EditExpenseDialog').then(m => m.EditExpenseDialog))
+// Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
+const EditExpenseDialog = dynamic(() => import('@/components/gastos/EditExpenseDialog').then(m => m.EditExpenseDialog), { loading: () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo editor…</p> })
 
 interface GastoTableRowProps {
   gasto: Expense
