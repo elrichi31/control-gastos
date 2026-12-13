@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface StatTileProps {
   etiqueta: string
@@ -47,9 +48,9 @@ export function StatTile({ etiqueta, valor, delta, invertirColor = true, ayuda }
   )
 }
 
-export function StatTileRow({ children }: { children: React.ReactNode }) {
+export function StatTileRow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border rounded-xl border border-border bg-card overflow-hidden">
+    <div className={cn("grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border rounded-xl border border-border bg-card overflow-hidden", className)}>
       {children}
     </div>
   )

@@ -4,6 +4,8 @@ import { Area, Bar, BarChart, ComposedChart, CartesianGrid, Line, ReferenceLine,
 import { ArrowDownRight, ArrowUpRight, ChevronDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { ChartTooltip } from "./chart-tooltip"
+import { StatTile, StatTileRow } from "./stat-tile"
 import { useChartTheme, colorParaCategoria } from "@/hooks/useChartTheme"
 import { formatDateWithLocale, formatMoney } from "@/lib/utils"
 import type { ExpenseForecast } from "@/lib/expense-forecast"
@@ -26,7 +28,6 @@ export function ProjectionCard({ forecast: f }: { forecast: ExpenseForecast }) {
   const prev = f.previous
   const vsPrev = prev && f.projected != null ? pct(f.projected, prev.total) : null
   const chosenBacktest = f.method ? f.backtest.map(b => ({ month: monthName(b.month), real: b.actual, estimado: b.predictions[f.method!] })) : []
-  const tooltipStyle = { background: t.superficie, borderColor: t.borde, borderRadius: 8, color: t.texto }
   const status = f.status === 'validated' ? 'Validación histórica' : f.status === 'initial' ? 'Estimación inicial' : 'Historial insuficiente'
   return (
     <div className="space-y-4">
@@ -43,11 +44,11 @@ export function ProjectionCard({ forecast: f }: { forecast: ExpenseForecast }) {
                 <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums break-words">{formatMoney(f.projected)}</p>
                 <p className="mt-2 text-sm text-muted-foreground">Método: <span className="text-foreground">{f.methodLabel}</span></p>
                 {f.range && <p className="mt-2 text-sm text-muted-foreground">Rango por desvíos anteriores: <span className="font-medium tabular-nums text-foreground">{formatMoney(f.range.low)} a {formatMoney(f.range.high)}</span></p>}
-                {prev && <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-3">
-                  <div><dt className="text-xs text-muted-foreground">Cierre de {monthName(prev.month)}</dt><dd className="mt-1 font-medium tabular-nums">{formatMoney(prev.total)}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Estimado vs {monthName(prev.month)}</dt><dd className="mt-1 font-medium"><Delta value={vsPrev} /></dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Para no superarlo</dt><dd className="mt-1 font-medium tabular-nums">{f.dailyAllowance! > 0 ? <>{formatMoney(f.dailyAllowance!)}<span className="font-normal text-muted-foreground"> / día</span></> : <span className="text-chart-5">Ya superado</span>}</dd></div>
-                </dl>}
+                {prev && <StatTileRow className="mt-4 grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 divide-x-0 sm:divide-x divide-y sm:divide-y-0">
+                  <StatTile etiqueta={`Cierre de ${monthName(prev.month)}`} valor={formatMoney(prev.total)} ayuda="Mes anterior completo" />
+                  <StatTile etiqueta={`Estimado vs ${monthName(prev.month)}`} valor={formatMoney(f.projected - prev.total)} delta={vsPrev} />
+                  <StatTile etiqueta="Para no superarlo" valor={f.dailyAllowance! > 0 ? formatMoney(f.dailyAllowance!) : 'Ya superado'} ayuda={f.dailyAllowance! > 0 ? 'por día hasta fin de mes' : 'El gasto estimado ya lo pasa'} />
+                </StatTileRow>}
                 <div className="mt-5 h-60 min-w-0" role="img" aria-label="Gasto acumulado registrado, estimado con línea discontinua y mes anterior como referencia. Valores disponibles en Ver datos por día.">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={f.points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer>
@@ -55,7 +56,7 @@ export function ProjectionCard({ forecast: f }: { forecast: ExpenseForecast }) {
                       <CartesianGrid stroke={t.grid} strokeDasharray="3 3" vertical={false} />
                       <XAxis dataKey="day" stroke={t.eje} tickLine={false} axisLine={false} fontSize={12} minTickGap={24} />
                       <YAxis stroke={t.eje} tickLine={false} axisLine={false} fontSize={12} width={58} tickFormatter={compact} />
-                      <Tooltip labelFormatter={label => `Día ${label}`} formatter={(value, name) => [formatMoney(Number(value)), name]} contentStyle={tooltipStyle} />
+                      <Tooltip content={<ChartTooltip title={l => `Día ${l}`} />} cursor={{ stroke: t.grid }} />
                       <ReferenceLine x={day} stroke={t.eje} strokeDasharray="2 2" label={{ value: 'Hoy', position: 'insideTopLeft', fill: t.eje, fontSize: 11 }} />
                       {prev && <ReferenceLine y={prev.total} stroke={t.previo} strokeOpacity={0.4} />}
                       {prev && <Line dataKey="previous" name={`Mes de ${monthName(prev.month)}`} type="monotone" stroke={t.previo} strokeWidth={1.5} dot={false} isAnimationActive={false} />}
@@ -122,7 +123,7 @@ export function ProjectionCard({ forecast: f }: { forecast: ExpenseForecast }) {
                 <CartesianGrid stroke={t.grid} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="month" stroke={t.eje} tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis stroke={t.eje} tickLine={false} axisLine={false} fontSize={12} width={58} tickFormatter={compact} />
-                <Tooltip cursor={{ fill: t.grid, opacity: 0.4 }} formatter={(value, name) => [formatMoney(Number(value)), name === 'real' ? 'Real' : 'Estimado']} contentStyle={tooltipStyle} />
+                <Tooltip content={<ChartTooltip names={{ real: 'Real', estimado: 'Estimado' }} />} cursor={{ fill: t.grid, fillOpacity: 0.25 }} />
                 <Bar dataKey="real" fill={t.actual} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="estimado" fill={t.previo} fillOpacity={0.6} radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
