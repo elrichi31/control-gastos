@@ -7,6 +7,7 @@ import { PageTitle } from '@/components/layout/PageTitle'
 import { Button } from '@/components/ui/button'
 import { McpStatusCard } from '@/components/conexiones/McpStatusCard'
 import { SessionSecurity } from '@/components/conexiones/SessionSecurity'
+import { DeleteAccount } from '@/components/conexiones/DeleteAccount'
 import { useRemoteQuery } from '@/hooks/useRemoteData'
 import { queryKeys } from '@/lib/query/client'
 import { fetchMcpStatus } from '@/services/mcp-status'
@@ -32,6 +33,7 @@ export default function ConnectionsPage() {
         {loading ? <div className="h-48 animate-pulse rounded-xl border bg-card" role="status" aria-label="Consultando estado MCP" /> : status ? <McpStatusCard status={status} onCopy={copyUrl} onChanged={refresh} /> : <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">{error}</div>}
         {copyMessage && <p className="mt-3 text-xs text-muted-foreground" role="status">{copyMessage}</p>}
         <SessionSecurity />
+        <DeleteAccount />
       </div>
     </PageShell>
   )

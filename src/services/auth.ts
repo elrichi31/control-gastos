@@ -48,3 +48,9 @@ async function postAuth(path: string, body: unknown, fallback: string): Promise<
 export const requestPasswordReset = (email: string) => postAuth('/api/auth/forgot-password', { email }, 'No se pudo enviar el correo')
 export const resendConfirmation = (email: string) => postAuth('/api/auth/resend-confirmation', { email }, 'No se pudo reenviar el correo')
 export const resetPassword = (accessToken: string, password: string) => postAuth('/api/auth/reset-password', { accessToken, password }, 'No se pudo cambiar la contraseña')
+
+export async function deleteAccount(password: string): Promise<void> {
+  const response = await fetch('/api/auth/delete-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la cuenta')
+}
