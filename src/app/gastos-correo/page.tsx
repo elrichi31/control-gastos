@@ -1,12 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Inbox, Loader2, RefreshCw, Search, X } from 'lucide-react'
+import { Check, Inbox, Loader2, Globe, Pencil, RefreshCw, Search, X } from 'lucide-react'
 import { toast } from "sonner"
 import { PageShell, PageHeader } from '@/components/ui/page-layout'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { getSessionEmailReviewQueue, type ReviewJob } from '@/lib/email-review-queue'
 import { REVIEW_PAGE_SIZE as PAGE_SIZE } from '@/lib/email-review-page'
@@ -47,6 +48,7 @@ export default function EmailExpensesPage() {
   const [aliasSaving, setAliasSaving] = useState<string | null>(null)
   const [descriptionDrafts, setDescriptionDrafts] = useState<Record<number, string>>({})
   const [exteriorPor, setExteriorPor] = useState<Record<number, ForeignTaxState>>({})
+  const [editing, setEditing] = useState<number | null>(null)
   const [updatePrice, setUpdatePrice] = useState<Record<string, boolean>>({})
   const mounted = useRef(true)
   const queue = useRef<ReturnType<typeof getSessionEmailReviewQueue> | null>(null)
@@ -228,19 +230,10 @@ export default function EmailExpensesPage() {
                   return <tr key={p.id}>
                     {tab === 'nuevos' && <td className={styles.selection}><label className="inline-flex min-h-11 min-w-6 items-center"><input type="checkbox" className="h-4 w-4 accent-primary" disabled={syncing} checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Seleccionar ${p.descripcion}`} /></label></td>}
                     <td data-label="Movimiento" className={styles.movement}>
-                      <p className="font-medium text-foreground break-words">{p.descripcion}</p>
-                      {p.alias && <p className="mt-1 break-words text-xs text-muted-foreground">{p.descripcion_original}</p>}
-                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span className="tabular-nums">{p.fecha}</span><span className="rounded-md border bg-muted/50 px-1.5 text-[11px] leading-4">{p.origen}</span></p>
-                      {tab === 'nuevos' && <div className="mt-2">
-                        <label htmlFor={`guardar-como-${p.id}`} className="text-xs font-medium text-muted-foreground">Nombre del gasto</label>
-                        <Input id={`guardar-como-${p.id}`} aria-label={`Nombre del gasto para ${p.descripcion_original ?? p.descripcion}`} aria-describedby={`guardar-como-ayuda-${p.id}`} aria-invalid={!validDescription(p)} placeholder="Ej. Almuerzo, taxi, regalo…" maxLength={200} value={saveAs(p)} disabled={syncing} onChange={e => setDescriptionDrafts(prev => ({ ...prev, [p.id]: e.target.value }))} className="mt-1 w-full min-w-0 text-base sm:text-[13px]" />
-                        <div id={`guardar-como-ayuda-${p.id}`} className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                          {!validDescription(p) ? <span className="text-destructive">Escribe un nombre de entre 1 y 200 caracteres.</span> : p.destinatario && (p.alias && saveAs(p).trim() === p.alias
-                            ? <><span className="inline-flex items-center gap-1"><Check className="h-3 w-3" aria-hidden="true" />Recordado para este destinatario</span><button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, '')}>Olvidar</button></>
-                            : <button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, saveAs(p).trim())}>{aliasSaving === p.destinatario ? 'Guardando…' : 'Usar este nombre siempre para este destinatario'}</button>)}
-                        </div>
-                        <ForeignTaxInline id={`exterior-${p.id}`} base={parte(p)} value={exterior(p)} disabled={syncing} onChange={value => setExteriorPor(prev => ({ ...prev, [p.id]: value }))} />
-                      </div>}
+                      <p className="font-medium text-foreground break-words">{tab === 'nuevos' ? saveAs(p) || 'Sin nombre' : p.descripcion}</p>
+                      {tab === 'nuevos' ? (saveAs(p).trim() !== (p.descripcion_original ?? p.descripcion) && <p className="mt-1 break-words text-xs text-muted-foreground">{p.descripcion_original ?? p.descripcion}</p>) : p.alias && <p className="mt-1 break-words text-xs text-muted-foreground">{p.descripcion_original}</p>}
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span className="tabular-nums">{p.fecha}</span><span className="rounded-md border bg-muted/50 px-1.5 text-[11px] leading-4">{p.origen}</span>{tab === 'nuevos' && exterior(p).enabled && <span className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 text-[11px] leading-4 text-foreground"><Globe className="h-3 w-3" aria-hidden="true" />Exterior</span>}</p>
+                      {tab === 'nuevos' && !validDescription(p) && <p className="mt-1 text-xs text-destructive">Escribe un nombre de entre 1 y 200 caracteres.</p>}
                       {errors.get(p.id) && <p className="mt-2 text-xs text-destructive" role="alert">{errors.get(p.id)}</p>}
                     </td>
                     {tab === 'nuevos' ? <>
@@ -264,6 +257,7 @@ export default function EmailExpensesPage() {
                       <div className={`flex items-center gap-1.5 ${tab === 'nuevos' ? '' : 'flex-wrap'}`}>
                         {tab === 'nuevos' ? <>
                           <Button size="sm" disabled={syncing || !canAccept(p)} aria-label={`Aceptar ${p.descripcion}`} onClick={() => aceptar([p])}><Check aria-hidden="true" />Aceptar</Button>
+                          <Button size="sm" variant="ghost" className="text-muted-foreground sm:min-h-0 sm:w-8 sm:px-0" disabled={syncing} aria-label={`Editar detalles de ${saveAs(p)}`} title="Editar nombre, alias o impuestos" onClick={() => setEditing(p.id)}><Pencil aria-hidden="true" /><span className="sm:sr-only">Editar</span></Button>
                           <Button size="sm" variant="ghost" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:min-h-0 sm:w-8 sm:px-0" disabled={syncing} aria-label={`Descartar ${p.descripcion}`} title="Descartar" onClick={() => descartar(p)}><X aria-hidden="true" /><span className="sm:sr-only">Descartar</span></Button>
                         </> : <>
                           {elegido && (recurring ? <Button size="sm" disabled={syncing} aria-label={`Confirmar cobro de ${elegido.gasto.descripcion}`} onClick={() => enqueue(p, { recurrente: { id: p.id, recurrente_id: recurring.id, fecha: recurring.fecha, esperado: recurring.esperado, actualizar_precio: recurring.diferencia !== 0 && !!updatePrice[priceKey] } }, 'vinculados', `Cobro confirmado${updatePrice[priceKey] ? ' y precio actualizado' : ''} · ${elegido.gasto.descripcion}`)}>Confirmar cobro</Button> : <Button size="sm" className="min-h-11 sm:min-h-0" disabled={syncing || (tab === 'recibidos' && elegido.gasto.monto <= p.monto)} onClick={() => enqueue(p, { vincular: [{ id: p.id, gasto_id: elegido.gasto.id }] }, 'vinculados', `${tab === 'duplicados' ? 'Vinculado sin duplicar' : 'Devolución descontada'} · ${p.descripcion}`)}>{tab === 'duplicados' ? 'Es el mismo' : 'Descontar'}</Button>)}
@@ -287,6 +281,28 @@ export default function EmailExpensesPage() {
           </>}
         </TabsContent>)}
       </Tabs>}
+      {(() => {
+        const p = pendientes.find(item => item.id === editing)
+        return <Dialog open={!!p} onOpenChange={open => { if (!open) setEditing(null) }}>
+          {p && <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Editar movimiento</DialogTitle>
+              <DialogDescription className="break-words">{p.descripcion_original ?? p.descripcion} · {formatMoney(p.monto)}</DialogDescription>
+            </DialogHeader>
+            <div>
+              <label htmlFor={`guardar-como-${p.id}`} className="text-sm font-medium">Nombre del gasto</label>
+              <Input id={`guardar-como-${p.id}`} aria-invalid={!validDescription(p)} placeholder="Ej. Almuerzo, taxi, regalo…" maxLength={200} value={saveAs(p)} disabled={syncing} onChange={e => setDescriptionDrafts(prev => ({ ...prev, [p.id]: e.target.value }))} className="mt-1.5 w-full text-base sm:text-[13px]" />
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {!validDescription(p) ? <span className="text-destructive">Escribe un nombre de entre 1 y 200 caracteres.</span> : p.destinatario && (p.alias && saveAs(p).trim() === p.alias
+                  ? <><span className="inline-flex items-center gap-1"><Check className="h-3 w-3" aria-hidden="true" />Recordado para este destinatario</span><button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, '')}>Olvidar</button></>
+                  : <button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, saveAs(p).trim())}>{aliasSaving === p.destinatario ? 'Guardando…' : 'Usar este nombre siempre para este destinatario'}</button>)}
+              </div>
+            </div>
+            <ForeignTaxInline id={`exterior-${p.id}`} base={parte(p)} value={exterior(p)} disabled={syncing} onChange={value => setExteriorPor(prev => ({ ...prev, [p.id]: value }))} />
+            <DialogFooter><Button onClick={() => setEditing(null)} disabled={!validDescription(p) || !!validateForeignTax(exterior(p))}>Listo</Button></DialogFooter>
+          </DialogContent>}
+        </Dialog>
+      })()}
     </PageShell>
   )
 }

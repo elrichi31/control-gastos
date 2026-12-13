@@ -117,12 +117,14 @@ test('guardar como envía la razón solo para su movimiento y conserva los borra
       return { ok: true, json: async () => ({ enabled: true, pendientes: slots[1] }) }
     }
     let tree = render()
+    assert.equal(tree.some(x => x.props?.id === 'guardar-como-1'), false, 'el nombre se edita en el modal, no en la fila')
+    tree.find(x => x.props?.['aria-label'] === 'Editar detalles de Juan').props.onClick()
+    tree = render()
     const input = tree.find(x => x.props?.id === 'guardar-como-1')
     assert.ok(input, 'falta el campo Guardar como')
     assert.equal(input.props.value, 'Juan')
     input.props.onChange({ target: { value: '  Almuerzo  ' } })
     tree = render()
-    assert.equal(tree.find(x => x.props?.id === 'guardar-como-2').props.value, 'Juan')
     tree.find(x => x.props?.['aria-label'] === 'Aceptar Juan').props.onClick()
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(calls[0].aceptar[0].descripcion, 'Almuerzo')
@@ -180,6 +182,8 @@ test('compra en el exterior muestra el total con impuestos y los envía al acept
       return { ok: true, json: async () => ({ enabled: true, pendientes: [] }) }
     }
     let tree = render()
+    tree.find(x => x.props?.['aria-label']?.startsWith('Editar detalles de Compra 1')).props.onClick()
+    tree = render()
     const control = tree.find(x => x.props?.id === 'exterior-1')
     assert.ok(control, 'falta el control de compra en el exterior')
     control.props.onChange({ enabled: true, selected: ['isd', 'iva_digital'], customRate: '' })
