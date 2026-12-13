@@ -4,6 +4,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { Providers } from "@/components/layout/Providers"
 import { AppShell } from "@/components/layout/AppShell"
+import { AuthLinkForwarder } from "@/components/auth/AuthLinkForwarder"
 import { ORG, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={inter.className}>
-        <Providers><AppShell>{children}</AppShell></Providers>
+        <Providers><AuthLinkForwarder /><AppShell>{children}</AppShell></Providers>
       </body>
     </html>
   )

@@ -1,5 +1,6 @@
 export type ConfirmationResult =
   | { kind: 'confirmed'; email: string }
+  | { kind: 'recovery'; accessToken: string; email: string }
   | { kind: 'expired' }
   | { kind: 'failed' }
 
@@ -16,7 +17,8 @@ function emailFromToken(token: string): string {
 
 /**
  * Supabase redirige tras el enlace del correo con el resultado en el fragmento (#):
- *  - éxito: `#access_token=…&type=signup`
+ *  - confirmar cuenta: `#access_token=…&type=signup`
+ *  - recuperar contraseña: `#access_token=…&type=recovery`
  *  - fallo: `#error=access_denied&error_code=otp_expired&…`
  * Devuelve null si la URL no viene de un enlace de confirmación.
  */
@@ -27,5 +29,6 @@ export function readConfirmationHash(hash: string): ConfirmationResult | null {
   }
   const token = params.get('access_token')
   if (token && params.get('type') === 'signup') return { kind: 'confirmed', email: emailFromToken(token) }
+  if (token && params.get('type') === 'recovery') return { kind: 'recovery', accessToken: token, email: emailFromToken(token) }
   return null
 }

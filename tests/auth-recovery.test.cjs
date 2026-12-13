@@ -22,7 +22,7 @@ test.beforeEach(reset)
 
 test('forgot-password uses the configured origin and answers the same for any account',async()=>{
   const ok=await forgot(req('forgot-password',{email:' User@Example.invalid '}));assert.equal(ok.status,200)
-  assert.equal(calls.reset[0].email,'user@example.invalid');assert.equal(calls.reset[0].opts.redirectTo,'https://app.invalid/auth/reset-password')
+  assert.equal(calls.reset[0].email,'user@example.invalid');assert.equal(calls.reset[0].opts.redirectTo,'https://app.invalid/auth/login')
   resetError={message:'User not found'};const missing=await forgot(req('forgot-password',{email:'nobody@example.invalid'}))
   assert.equal(missing.status,200);assert.deepEqual(await missing.json(),await (await forgot(req('forgot-password',{email:'other@example.invalid'}))).json())
 })

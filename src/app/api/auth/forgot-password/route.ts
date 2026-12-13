@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   const origin = canonicalOrigin(request)
   if (!supabase || !origin) return json({ error: 'La recuperación de contraseña no está disponible.' }, 503)
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(guard.email, { redirectTo: `${origin}/auth/reset-password` })
+    const { error } = await supabase.auth.resetPasswordForEmail(guard.email, { redirectTo: `${origin}/auth/login` })
     if (error) console.error('Error enviando recuperación:', error.message)
   } catch (error) {
     console.error('Error enviando recuperación:', error)
