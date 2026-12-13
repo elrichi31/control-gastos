@@ -10,7 +10,7 @@ import { ModeToggle } from '@/components/layout/mode-toggle'
 import { Eye, EyeOff } from 'lucide-react'
 import { BethaMark } from '@/components/brand/BethaMark'
 import { BethaLogo } from '@/components/brand/BethaLogo'
-import { registerUser } from '@/services/auth'
+import { registerUser, resendConfirmation } from '@/services/auth'
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -25,6 +25,23 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [resendNotice, setResendNotice] = useState('')
+  const [isResending, setIsResending] = useState(false)
+
+  const handleResend = async () => {
+    if (isResending) return
+    setIsResending(true)
+    setResendNotice('')
+    try {
+      const data = await resendConfirmation(formData.email)
+      setResendNotice(data.message || 'Te reenviamos el correo de confirmación.')
+    } catch (err) {
+      setResendNotice(err instanceof Error ? err.message : 'No se pudo reenviar el correo')
+    } finally {
+      setIsResending(false)
+    }
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -62,6 +79,7 @@ export default function RegisterPage() {
       })
 
       if (typeof data.needsEmailConfirmation !== 'boolean') throw new Error('Respuesta de registro inválida')
+      setNeedsConfirmation(data.needsEmailConfirmation)
       setSuccess(data.message || (data.needsEmailConfirmation
         ? 'Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.'
         : 'Cuenta creada. Ya puedes iniciar sesión.'))
@@ -247,6 +265,17 @@ export default function RegisterPage() {
             {success && (
               <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">
                 {success}
+              </div>
+            )}
+
+            {success && needsConfirmation && (
+              <div className="text-sm text-center text-muted-foreground">
+                <p>¿No te llegó? Revisa spam o{' '}
+                  <button type="button" onClick={handleResend} disabled={isResending} className="text-primary hover:underline disabled:opacity-60">
+                    {isResending ? 'reenviando...' : 'reenvía el correo'}
+                  </button>.
+                </p>
+                {resendNotice && <p className="mt-2" role="status">{resendNotice}</p>}
               </div>
             )}
 

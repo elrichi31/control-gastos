@@ -37,3 +37,14 @@ export async function revokeAllSessions(): Promise<void> {
   const data: unknown = await response.json()
   if (!response.ok || !data || typeof data !== 'object' || (data as Record<string, unknown>).success !== true) throw new Error('Revocation failed')
 }
+
+async function postAuth(path: string, body: unknown, fallback: string): Promise<{ message?: string }> {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || fallback)
+  return data
+}
+
+export const requestPasswordReset = (email: string) => postAuth('/api/auth/forgot-password', { email }, 'No se pudo enviar el correo')
+export const resendConfirmation = (email: string) => postAuth('/api/auth/resend-confirmation', { email }, 'No se pudo reenviar el correo')
+export const resetPassword = (accessToken: string, password: string) => postAuth('/api/auth/reset-password', { accessToken, password }, 'No se pudo cambiar la contraseña')

@@ -13,6 +13,7 @@ import { safeLoginReturn } from '@/lib/mcp/login-return'
 import { Eye, EyeOff } from 'lucide-react'
 import { BethaMark } from '@/components/brand/BethaMark'
 import { BethaLogo } from '@/components/brand/BethaLogo'
+import { resendConfirmation } from '@/services/auth'
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -22,6 +23,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [isResending, setIsResending] = useState(false)
   const router = useRouter()
   const [googleEnabled, setGoogleEnabled] = useState(false)
   useEffect(() => {
@@ -37,12 +41,30 @@ export default function LoginPage() {
       [name]: value
     }))
     if (error) setError('')
+    setNeedsConfirmation(false)
+    setNotice('')
+  }
+
+  const handleResend = async () => {
+    if (isResending || !formData.email) return
+    setIsResending(true)
+    setNotice('')
+    try {
+      const data = await resendConfirmation(formData.email)
+      setNotice(data.message || 'Te reenviamos el correo de confirmación.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo reenviar el correo')
+    } finally {
+      setIsResending(false)
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError('')
+    setNeedsConfirmation(false)
+    setNotice('')
 
     try {
       const result = await signIn('credentials', {
@@ -53,6 +75,7 @@ export default function LoginPage() {
 
       if (result?.error === 'EMAIL_NOT_CONFIRMED') {
         setError('Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.')
+        setNeedsConfirmation(true)
       } else if (result?.error) {
         setError('Credenciales incorrectas')
       } else {
@@ -145,11 +168,28 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+              <div className="text-right">
+                <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
             </div>
 
             {error && (
               <div className="text-red-500 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
                 {error}
+              </div>
+            )}
+
+            {needsConfirmation && (
+              <button type="button" onClick={handleResend} disabled={isResending} className="w-full text-sm text-primary hover:underline disabled:opacity-60">
+                {isResending ? 'Reenviando...' : '¿No te llegó? Reenviar correo de confirmación'}
+              </button>
+            )}
+
+            {notice && (
+              <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">
+                {notice}
               </div>
             )}
 
