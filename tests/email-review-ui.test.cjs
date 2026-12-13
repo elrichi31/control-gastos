@@ -118,7 +118,7 @@ test('guardar como envía la razón solo para su movimiento y conserva los borra
     }
     let tree = render()
     assert.equal(tree.some(x => x.props?.id === 'guardar-como-1'), false, 'el nombre se edita en el modal, no en la fila')
-    tree.find(x => x.props?.['aria-label'] === 'Editar detalles de Juan').props.onClick()
+    tree.find(x => x.props?.label === 'Más acciones de Juan').props.items.find(i => i.label === 'Editar detalles').onSelect()
     tree = render()
     const input = tree.find(x => x.props?.id === 'guardar-como-1')
     assert.ok(input, 'falta el campo Guardar como')
@@ -182,7 +182,7 @@ test('compra en el exterior muestra el total con impuestos y los envía al acept
       return { ok: true, json: async () => ({ enabled: true, pendientes: [] }) }
     }
     let tree = render()
-    tree.find(x => x.props?.['aria-label']?.startsWith('Editar detalles de Compra 1')).props.onClick()
+    tree.find(x => x.props?.label === 'Más acciones de Compra 1').props.items.find(i => i.label === 'Editar detalles').onSelect()
     tree = render()
     const control = tree.find(x => x.props?.id === 'exterior-1')
     assert.ok(control, 'falta el control de compra en el exterior')

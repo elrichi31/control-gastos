@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { MoreVertical, Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { ActionMenu } from "@/components/ui/action-menu"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -21,18 +22,8 @@ function describeDate(fecha: string, now = new Date()) {
   return { label: `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`, relative }
 }
 
-// ponytail: el menú ⋮ es un <details>; no se cierra al hacer clic fuera, solo al elegir una opción o volver a pulsarlo.
 function RowMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
-  const run = (action: () => void) => (event: React.MouseEvent<HTMLButtonElement>) => { event.currentTarget.closest("details")?.removeAttribute("open"); action() }
-  return (
-    <details className="relative">
-      <summary aria-label={`Acciones de ${name}`} className="grid size-9 cursor-pointer list-none place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"><MoreVertical aria-hidden="true" className="size-4" /></summary>
-      <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-border bg-popover p-1 text-sm shadow-md">
-        <button type="button" onClick={run(onEdit)} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-muted"><Pencil aria-hidden="true" className="size-3.5" />Editar</button>
-        <button type="button" onClick={run(onDelete)} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-destructive hover:bg-muted"><Trash2 aria-hidden="true" className="size-3.5" />Eliminar</button>
-      </div>
-    </details>
-  )
+  return <ActionMenu vertical label={`Acciones de ${name}`} items={[{ label: "Editar", icon: Pencil, onSelect: onEdit }, { label: "Eliminar", icon: Trash2, onSelect: onDelete, destructive: true }]} />
 }
 
 /** Partidas de la categoría elegida: buscar, agregar, editar y eliminar. */

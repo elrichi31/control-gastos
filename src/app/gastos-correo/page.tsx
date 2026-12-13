@@ -5,6 +5,7 @@ import { Check, Inbox, Loader2, Globe, Pencil, RefreshCw, Search, X } from 'luci
 import { toast } from "sonner"
 import { PageShell, PageHeader } from '@/components/ui/page-layout'
 import { PageTitle } from '@/components/layout/PageTitle'
+import { ActionMenu } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -257,8 +258,7 @@ export default function EmailExpensesPage() {
                       <div className={`flex items-center gap-1.5 ${tab === 'nuevos' ? '' : 'flex-wrap'}`}>
                         {tab === 'nuevos' ? <>
                           <Button size="sm" disabled={syncing || !canAccept(p)} aria-label={`Aceptar ${p.descripcion}`} onClick={() => aceptar([p])}><Check aria-hidden="true" />Aceptar</Button>
-                          <Button size="sm" variant="ghost" className="text-muted-foreground sm:min-h-0 sm:w-8 sm:px-0" disabled={syncing} aria-label={`Editar detalles de ${saveAs(p)}`} title="Editar nombre, alias o impuestos" onClick={() => setEditing(p.id)}><Pencil aria-hidden="true" /><span className="sm:sr-only">Editar</span></Button>
-                          <Button size="sm" variant="ghost" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:min-h-0 sm:w-8 sm:px-0" disabled={syncing} aria-label={`Descartar ${p.descripcion}`} title="Descartar" onClick={() => descartar(p)}><X aria-hidden="true" /><span className="sm:sr-only">Descartar</span></Button>
+                          <ActionMenu label={`Más acciones de ${saveAs(p)}`} disabled={syncing} items={[{ label: 'Editar detalles', icon: Pencil, onSelect: () => setEditing(p.id) }, { label: 'Descartar', icon: X, onSelect: () => descartar(p), destructive: true }]} />
                         </> : <>
                           {elegido && (recurring ? <Button size="sm" disabled={syncing} aria-label={`Confirmar cobro de ${elegido.gasto.descripcion}`} onClick={() => enqueue(p, { recurrente: { id: p.id, recurrente_id: recurring.id, fecha: recurring.fecha, esperado: recurring.esperado, actualizar_precio: recurring.diferencia !== 0 && !!updatePrice[priceKey] } }, 'vinculados', `Cobro confirmado${updatePrice[priceKey] ? ' y precio actualizado' : ''} · ${elegido.gasto.descripcion}`)}>Confirmar cobro</Button> : <Button size="sm" className="min-h-11 sm:min-h-0" disabled={syncing || (tab === 'recibidos' && elegido.gasto.monto <= p.monto)} onClick={() => enqueue(p, { vincular: [{ id: p.id, gasto_id: elegido.gasto.id }] }, 'vinculados', `${tab === 'duplicados' ? 'Vinculado sin duplicar' : 'Devolución descontada'} · ${p.descripcion}`)}>{tab === 'duplicados' ? 'Es el mismo' : 'Descontar'}</Button>)}
                           {tab === 'duplicados' ? <Button size="sm" variant="outline" disabled={syncing} onClick={() => { setNoEsDuplicado(prev => new Set(prev).add(p.id)); goTo('nuevos') }}>Es otro gasto</Button> : null}

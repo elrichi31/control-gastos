@@ -9,10 +9,10 @@
 .table tbody tr { transition: background-color .15s; }
 @media (hover: hover) { .table tbody tr:hover { background: hsl(var(--muted) / .4); } }
 .table[data-classification='nuevos'] th:nth-child(1) { width: 48px; }
-.table[data-classification='nuevos'] th:nth-child(3) { width: 176px; }
-.table[data-classification='nuevos'] th:nth-child(4) { width: 116px; }
-.table[data-classification='nuevos'] th:nth-child(5) { width: 96px; }
-.table[data-classification='nuevos'] th:nth-child(6) { width: 164px; }
+.table[data-classification='nuevos'] th:nth-child(3) { width: 200px; }
+.table[data-classification='nuevos'] th:nth-child(4) { width: 124px; }
+.table[data-classification='nuevos'] th:nth-child(5) { width: 104px; }
+.table[data-classification='nuevos'] th:nth-child(6) { width: 176px; }
 .table:not([data-classification='nuevos']) th:nth-child(2) { width: 38%; }
 .table:not([data-classification='nuevos']) th:nth-child(3) { width: 112px; }
 .table:not([data-classification='nuevos']) th:nth-child(4) { width: 260px; }
