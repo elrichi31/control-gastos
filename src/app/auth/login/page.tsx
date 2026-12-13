@@ -14,6 +14,12 @@ import { Eye, EyeOff } from 'lucide-react'
 import { BethaMark } from '@/components/brand/BethaMark'
 import { BethaLogo } from '@/components/brand/BethaLogo'
 import { resendConfirmation } from '@/services/auth'
+import { readConfirmationHash } from '@/lib/auth/confirmation-hash'
+import { WelcomeDialog } from '@/components/auth/WelcomeDialog'
+
+// Supabase deja el resultado de la confirmación en el fragmento (#) de la URL. Se captura una sola vez,
+// al cargar el módulo en el navegador, antes de que nada pueda limpiar la URL.
+const arrival = typeof window === 'undefined' ? null : readConfirmationHash(window.location.hash)
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -26,8 +32,27 @@ export default function LoginPage() {
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
   const [notice, setNotice] = useState('')
   const [isResending, setIsResending] = useState(false)
+  const [welcomeOpen, setWelcomeOpen] = useState(false)
   const router = useRouter()
   const [googleEnabled, setGoogleEnabled] = useState(false)
+  // Llegada desde el enlace del correo: el resultado se leyó al cargar el módulo (ver arriba), así que
+  // sobrevive aunque React vuelva a montar la página. Aquí solo se aplica y se limpia la URL.
+  useEffect(() => {
+    if (!arrival) return
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    /* eslint-disable react-hooks/set-state-in-effect -- el fragmento solo existe en el navegador */
+    if (arrival.kind === 'confirmed') {
+      if (arrival.email) setFormData(prev => ({ ...prev, email: arrival.email }))
+      setWelcomeOpen(true)
+    } else if (arrival.kind === 'expired') {
+      setError('El enlace de confirmación venció. Escribe tu correo y pide uno nuevo.')
+      setNeedsConfirmation(true)
+    } else {
+      setError('No se pudo confirmar tu correo. Intenta con un enlace nuevo.')
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [])
+
   useEffect(() => {
     let active = true
     getProviders().then(providers => { if (active) setGoogleEnabled(Boolean(providers?.google)) }).catch(() => {})
@@ -100,6 +125,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex">
       <PageTitle customTitle="Iniciar Sesión - BethaSpend" />
+      <WelcomeDialog open={welcomeOpen} email={formData.email} onClose={() => setWelcomeOpen(false)} />
       
       {/* Left Panel - Form */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 sm:px-12 lg:px-16 xl:px-24 bg-card relative">
