@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ArrowRight, Check, MessageSquare, Plug } from 'lucide-react'
+import { ArrowRight, Check, Plug } from 'lucide-react'
+import { ClaudeMark, OpenAIMark } from '@/components/brand/AiBrandIcons'
 import styles from './landing.module.css'
 
 const CAPABILITIES = [
@@ -15,9 +16,9 @@ export function Assistants() {
       <div className={styles.assistantsCopy} data-reveal>
         <span className={styles.assistantsTag}><Plug size={15} aria-hidden="true" />Integración con IA · MCP</span>
         <h2 id="mcp-title">Pregúntale a tu asistente<br />por tus gastos.</h2>
-        <p>Conecta ChatGPT a tu cuenta de BethaSpend. Consulta, registra y organiza tus gastos hablando con naturalidad. Tú das el permiso y puedes revocarlo cuando quieras.</p>
+        <p>Conecta ChatGPT o Claude a tu cuenta de BethaSpend. Consulta, registra y organiza tus gastos hablando con naturalidad. Tú das el permiso y puedes revocarlo cuando quieras.</p>
         <ul className={styles.assistantsList}>{CAPABILITIES.map(item => <li key={item}><Check size={17} aria-hidden="true" />{item}</li>)}</ul>
-        <div className={styles.assistantsBrands} aria-label="Asistentes compatibles"><span className={styles.brandChip}><MessageSquare size={16} aria-hidden="true" />ChatGPT</span></div>
+        <div className={styles.assistantsBrands} aria-label="Asistentes compatibles"><span className={styles.brandChip}><OpenAIMark size={18} />ChatGPT</span><span className={styles.brandChip}><ClaudeMark size={18} />Claude</span></div>
         <p className={styles.assistantsNote}>Conexión segura con OAuth. Nunca compartes tu contraseña con el asistente.</p>
         <Link href="/auth/register" className={styles.textLink}>Crear mi cuenta <ArrowRight size={18} aria-hidden="true" /></Link>
       </div>
