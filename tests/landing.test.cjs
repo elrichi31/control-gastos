@@ -69,3 +69,12 @@ test('mobile navigation exposes its expanded state and controlled menu', () => {
   assert.match(source, /aria-controls=/)
   assert.match(source, /aria-label=/)
 })
+
+test('assistants section lists ChatGPT, Claude and Grok Bot as compatible', () => {
+  const html = render('Assistants')
+  assert.match(html, /Conecta ChatGPT, Claude o Grok Bot a tu cuenta/)
+  const area = html.match(/aria-label="Asistentes compatibles">(.*?)<\/div>/s)[1]
+  for (const name of ['ChatGPT', 'Claude', 'Grok Bot']) assert.ok(area.includes(name), name)
+  assert.equal((area.match(/class="brandChip"/g) || []).length, 3)
+  assert.match(area, /class="brandChip"><svg[^>]*>.*?<\/svg>Grok Bot<\/span>/s)
+})

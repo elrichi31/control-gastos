@@ -27,14 +27,14 @@ test('discovery advertises automatic CIMD and signed client authentication',asyn
   assert.equal(response.status,200);const data=await response.json()
   assert.equal(data.client_id_metadata_document_supported,true)
   assert.ok(data.token_endpoint_auth_methods_supported.includes('private_key_jwt'))
-  assert.equal(data.token_endpoint_auth_methods_supported.includes('none'),false)
+  assert.ok(data.token_endpoint_auth_methods_supported.includes('none'));assert.equal(data.registration_endpoint,config.origin+'/api/mcp/oauth/register');assert.deepEqual(data.code_challenge_methods_supported,['S256'])
   assert.deepEqual(data.token_endpoint_auth_signing_alg_values_supported,['RS256'])
  })
 })
 test('CIMD-only server configuration does not require a manual ID or secret',async()=>{
  await withEnv({MCP_PUBLIC_ORIGIN:config.origin},async()=>{
   const c=require('../src/lib/mcp/security.ts').getMcpConfig();assert.equal(c.clientId,CLIENT);assert.equal(c.clientSecret,'');assert.deepEqual(c.redirects,[CALLBACK])
-  const data=await (await require('../src/app/.well-known/oauth-authorization-server/route.ts').GET()).json();assert.deepEqual(data.token_endpoint_auth_methods_supported,['private_key_jwt'])
+  const data=await (await require('../src/app/.well-known/oauth-authorization-server/route.ts').GET()).json();assert.deepEqual(data.token_endpoint_auth_methods_supported,['private_key_jwt','none'])
  })
 })
 test('CIMD resolves only the trusted document and exact ChatGPT callback',async()=>{
@@ -77,7 +77,7 @@ test('CIMD consent, signed code exchange, refresh, revocation and MCP use real P
  const sql=new PGlite()
  try{
   await sql.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid primary key,encrypted_password text,banned_until timestamptz);INSERT INTO auth.users(id) VALUES('${user}');`)
-  for(const name of ['20261001_mcp_oauth.sql','20261002_mcp_cimd_assertions.sql','20261013_mcp_account_security.sql'])await sql.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',name),'utf8'))
+  for(const name of ['20261001_mcp_oauth.sql','20261002_mcp_cimd_assertions.sql','20261013_mcp_account_security.sql','20261019_mcp_dcr_clients.sql'])await sql.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',name),'utf8'))
   const db={rpc:async(name,params)=>{try{const keys=Object.keys(params),r=await sql.query('SELECT public.'+name+'('+keys.map((k,i)=>'$'+(i+1)+(k==='p_scopes'?'::text[]':'')).join(',')+') AS result',Object.values(params));return {data:r.rows[0].result,error:null}}catch(error){return {data:null,error}}}}
   const f=await fixture(),oauth=require('../src/lib/mcp/oauth.ts').createOAuthHandlers(config,db,async()=>({user:{id:user,email:'fixture@example.test'}}),f.client)
   const params=new URLSearchParams({response_type:'code',client_id:CLIENT,redirect_uri:CALLBACK,scope:'expenses:read',resource:config.resource,state:'fixture-state',code_challenge_method:'S256',code_challenge:createHash('sha256').update(verifier).digest('base64url')})

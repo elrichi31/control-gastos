@@ -16,6 +16,7 @@ test('HTTP OAuth consent + actual PostgreSQL token exchange + real MCP protocol 
  await sql.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid primary key,encrypted_password text,banned_until timestamptz);INSERT INTO auth.users(id) VALUES('${user}');`)
  await sql.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261001_mcp_oauth.sql'),'utf8'))
  await sql.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261013_mcp_account_security.sql'),'utf8'))
+ await sql.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261019_mcp_dcr_clients.sql'),'utf8'))
  let queries=0
  const db={rpc:async(name,params)=>{const keys=Object.keys(params);try{const r=await sql.query('SELECT public.'+name+'('+keys.map((k,i)=>'$'+(i+1)+(k==='p_scopes'?'::text[]':'')).join(',')+') AS result',Object.values(params));return {data:r.rows[0].result,error:null}}catch(e){return {data:null,error:e}}},from(){queries++;const q={select(){return q},eq(){return q},order(){return q},range(){return q},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)}};return q}}
  let session={user:{id:user,email:'fixture@example.test'}}
@@ -57,7 +58,7 @@ test('HTTP OAuth consent + actual PostgreSQL token exchange + real MCP protocol 
 
 test('OAuth HTML forms preserve same-origin POSTs without weakening CSRF',async()=>{
  let writes=0
- const db={rpc:async()=>{writes++;return {data:null,error:null}},from(){const q={select(){return q},eq(){return q},in(){return q},is(){return q},gt(){return q},order(){return q},limit(){return Promise.resolve({data:[],error:null})}};return q}}
+ const db={rpc:async(name)=>{if(name==='mcp_user_connections')return {data:[],error:null};writes++;return {data:null,error:null}}}
  const oauth=createOAuthHandlers(config,db,async()=>({user:{id:user,email:'fixture@example.test'}}))
  const params=new URLSearchParams({response_type:'code',client_id:config.clientId,redirect_uri:config.redirects[0],state:'fixture-state',code_challenge:challenge,code_challenge_method:'S256',resource:config.resource,scope:'expenses:read'})
  const consent=await oauth.authorizeGet(new Request(config.origin+'/api/mcp/oauth/authorize?'+params))
@@ -96,7 +97,7 @@ test('RPC failures log only operation and safe code, preserving generic client e
 test('JSON connections API lists grants and revokes only same-origin requests',async()=>{
  const grant='22222222-2222-4222-8222-222222222222'
  let updates=0
- const db={from(){const q={select(){return q},eq(){return q},in(){return q},is(){return q},gt(){return q},order(){return q},update(){updates++;return q},maybeSingle(){return Promise.resolve({data:{id:grant},error:null})},limit(){return Promise.resolve({data:[{id:grant,created_at:'2026-10-01T00:00:00Z',expires_at:'2026-10-31T00:00:00Z',revoked_at:null,scopes:['expenses:read']}],error:null})}};return q}}
+ const db={rpc:async()=>({data:[{id:grant,created_at:'2026-10-01T00:00:00Z',expires_at:'2026-10-31T00:00:00Z',scopes:['expenses:read'],client_id:'chatgpt',client_name:null}],error:null}),from(){const q={select(){return q},eq(){return q},update(){updates++;return q},maybeSingle(){return Promise.resolve({data:{id:grant},error:null})}};return q}}
  const oauth=createOAuthHandlers(config,db,async()=>({user:{id:user,email:'fixture@example.test'}}))
  const list=await (await oauth.connectionsGet(new Request(config.origin+'/api/mcp/connections',{headers:{accept:'application/json'}}))).json()
  assert.deepEqual(list.connections.map(c=>c.id),[grant])
