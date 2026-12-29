@@ -175,7 +175,7 @@ export default function LoginPage() {
                 placeholder="Ingresa tu correo electrónico"
                 value={formData.email}
                 onChange={handleChange}
-                className="h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                 required
               />
             </div>
@@ -192,7 +192,7 @@ export default function LoginPage() {
                   placeholder="Ingresa tu contraseña"
                   value={formData.password}
                   onChange={handleChange}
-                  className="h-12 px-4 pr-12 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
                 <button
@@ -259,7 +259,7 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="outline"
-            className="w-full h-12 bg-transparent border-border hover:bg-muted rounded-md font-medium transition-colors"
+            className="w-full h-12 bg-transparent border-border hover: rounded-md font-medium transition-colors"
             onClick={handleGoogleSignIn}
           >
             <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">

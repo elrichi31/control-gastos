@@ -11,9 +11,11 @@ interface StatTileProps {
   /** En gastos, subir es malo: invierte el color del delta. */
   invertirColor?: boolean
   ayuda?: string
+  /** Contra qué se compara el delta. */
+  comparacion?: string
 }
 
-export function StatTile({ etiqueta, valor, delta, invertirColor = true, ayuda }: StatTileProps) {
+export function StatTile({ etiqueta, valor, delta, invertirColor = true, ayuda, comparacion = "vs. período anterior" }: StatTileProps) {
   const sinDato = delta === null || delta === undefined
   const plano = !sinDato && Math.abs(delta!) < 1
   const sube = !sinDato && delta! > 0
@@ -36,11 +38,11 @@ export function StatTile({ etiqueta, valor, delta, invertirColor = true, ayuda }
           <span className="text-xs text-muted-foreground">{ayuda ?? "sin período previo"}</span>
         ) : (
           <>
-            <Icono className={`w-3.5 h-3.5 ${color}`} />
+            <Icono aria-hidden="true" className={`mt-px w-3.5 h-3.5 shrink-0 ${color}`} />
             <span className={`text-xs font-medium tabular-nums ${color}`}>
               {Math.abs(delta!).toFixed(0)}%
             </span>
-            <span className="text-xs text-muted-foreground">vs. período anterior</span>
+            <span className="text-xs text-muted-foreground">{comparacion}</span>
           </>
         )}
       </div>

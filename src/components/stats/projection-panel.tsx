@@ -1,16 +1,14 @@
 "use client"
 
-import { useRemoteQuery } from "@/hooks/useRemoteData"
-import { queryKeys } from "@/lib/query/client"
+import { useExpenseForecastQuery } from "@/hooks/useExpenseForecastQuery"
 import { format } from "date-fns"
 import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProjectionCard } from "./projection-card"
-import { fetchExpenseForecast } from "@/services/stats"
 
 export function ProjectionPanel() {
   const today = format(new Date(), 'yyyy-MM-dd')
-  const query = useRemoteQuery([...queryKeys.forecast, today], signal => fetchExpenseForecast(today, signal))
+  const query = useExpenseForecastQuery(today)
   const forecast = query.data
   const loading = query.isPending
   const error = query.error?.message ?? null

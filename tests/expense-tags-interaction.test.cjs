@@ -33,49 +33,43 @@ async function harness(run) {
   try { await run({ slots, refs, render }) } finally { Object.assign(React, original); if (previousRAF === undefined) delete global.requestAnimationFrame; else global.requestAnimationFrame = previousRAF }
 }
 const event = { preventDefault() {}, nativeEvent: {} }
-async function submitReviewed(render, form, submitEvent) {
-  let tree = render(form)
-  const review = () => elements(tree).find(node => node.type === 'section' && node.props['aria-label'] === 'Resumen del gasto')
-  if (review().props.hidden) { await tree.props.onSubmit(submitEvent); tree = render(form) }
-  if (!review().props.hidden) await tree.props.onSubmit(submitEvent)
-}
-test('continue opens the review without saving; going back preserves all entered data', async () => {
+const submit = (render, form, submitEvent) => render(form).props.onSubmit(submitEvent)
+test('one submit saves the expense, with no intermediate review step', async () => {
   await harness(async ({ slots, render }) => {
     const form = () => ExpenseForm({ fetchExpenses() {} })
     render(form)
-    const entered = { description: 'Almuerzo para revisar', amount: '12.50', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: ' Familia, familia ' }
-    slots[0] = entered
+    slots[0] = { description: ' Almuerzo ', amount: '12.50', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: '' }
     saved = undefined
-    await render(form).props.onSubmit(event)
-    assert.equal(saved, undefined, 'Continuar nunca crea el gasto')
-    const tree = render(form)
-    const review = elements(tree).find(node => node.type === 'section' && node.props['aria-label'] === 'Resumen del gasto')
-    assert.equal(review.props.hidden, false)
-    const { renderToStaticMarkup } = require('react-dom/server')
-    const html = renderToStaticMarkup(review)
-    assert.match(html, /Almuerzo para revisar/)
-    assert.match(html, /\$12\.50/)
-    assert.match(html, /Comida/)
-    assert.match(html, /Efectivo/)
-    assert.match(html, /familia/)
-    const back = elements(review).find(node => node.props?.type === 'button' && React.Children.toArray(node.props.children).includes('Volver a datos'))
-    back.props.onClick()
-    assert.deepEqual(slots[0], entered)
-    const detailsTree = render(form)
-    assert.equal(elements(detailsTree).find(node => node.type === 'section' && node.props['aria-label'] === 'Resumen del gasto').props.hidden, true)
+    await submit(render, form, event)
+    assert.equal(saved.descripcion, 'Almuerzo'); assert.equal(saved.monto, 12.5)
+    assert.equal(saved.categoria_id, 1); assert.equal(saved.metodo_pago_id, 1); assert.equal(saved.fecha, '2026-10-01')
   })
 })
-test('invalid data stays in the first step and cannot be saved or reviewed', async () => {
+test('Enter saves and closes: the default submit button is "Guardar gasto", not "agregar otro"', async () => {
+  await harness(async ({ render }) => {
+    const submits = elements(render(() => ExpenseForm({ fetchExpenses() {}, onCancel() {} }))).filter(node => node.props?.type === 'submit')
+    assert.deepEqual(submits.map(node => node.props.value), ['save', 'another'])
+  })
+})
+test('the form shows what the category will add up to that month, including this expense', async () => {
+  await harness(async ({ slots, render }) => {
+    const expenses = [{ categoria_id: 1, monto: 10, fecha: '2026-10-03' }, { categoria_id: 1, monto: 99, fecha: '2026-09-30' }, { categoria_id: 2, monto: 50, fecha: '2026-10-03' }]
+    const form = () => ExpenseForm({ fetchExpenses() {}, expenses })
+    render(form)
+    slots[0] = { description: 'Almuerzo', amount: '12.50', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: '' }
+    const text = require('react-dom/server').renderToStaticMarkup(render(form)).replace(/<[^>]+>/g, '')
+    assert.match(text, /Llevarás \$22\.50 en Comida ese mes/)
+  })
+})
+test('invalid data shows its error and is never saved', async () => {
   await harness(async ({ slots, render }) => {
     const form = () => ExpenseForm({ fetchExpenses() {} })
     render(form)
     saved = undefined
     slots[0].amount = '-5'
-    await render(form).props.onSubmit(event)
-    const tree = render(form)
+    await submit(render, form, event)
     assert.equal(saved, undefined)
     assert.match(slots[2].amount, /mayor a 0/)
-    assert.equal(elements(tree).find(node => node.type === 'section' && node.props['aria-label'] === 'Resumen del gasto').props.hidden, true)
   })
 })
 test('real capture handler sends normalized tags, permits omission and clears tags after success', async () => {
@@ -84,10 +78,10 @@ test('real capture handler sends normalized tags, permits omission and clears ta
     render(form)
     slots[0] = { description: 'Almuerzo', amount: '12', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: ' Viaje, VIAJE, familia ' }
 
-    await submitReviewed(render, form, event)
+    await submit(render, form, event)
     assert.deepEqual(saved.tags, ['viaje', 'familia']); assert.equal(slots[0].tags, '')
     slots[0] = { ...slots[0], description: 'Otro', amount: '1', categoryId: '1', paymentMethodId: '1', tags: '' }
-    await submitReviewed(render, form, event)
+    await submit(render, form, event)
     assert.deepEqual(saved.tags, [])
   })
 })
@@ -96,11 +90,11 @@ test('real capture handler blocks invalid tags and retains tags when saving fail
     const form = () => ExpenseForm({ fetchExpenses() {} }); render(form)
     slots[0] = { description: 'Almuerzo', amount: '12', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: 'x'.repeat(31) }
     saved = undefined
-    await submitReviewed(render, form, event)
+    await submit(render, form, event)
     assert.equal(saved, undefined); assert.match(slots[2].tags, /30/)
     slots[0].tags = 'familia'; failSave = true
     const log = console.error; console.error = () => {}
-    try { await submitReviewed(render, form, event); assert.equal(slots[0].tags, 'familia'); assert.match(slots[3], /No se pudo guardar/) } finally { failSave = false; console.error = log }
+    try { await submit(render, form, event); assert.equal(slots[0].tags, 'familia'); assert.match(slots[3], /No se pudo guardar/) } finally { failSave = false; console.error = log }
   })
 })
 test('modal capture closes only after a normal save and reports the saving lifecycle', async () => {
@@ -110,7 +104,7 @@ test('modal capture closes only after a normal save and reports the saving lifec
     const form = () => ExpenseForm({ fetchExpenses() {}, onSuccess() { closed++ }, onSubmittingChange(value) { busy.push(value) } })
     render(form)
     slots[0] = { description: 'Almuerzo', amount: '12', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: '' }
-    await submitReviewed(render, form, event)
+    await submit(render, form, event)
     assert.equal(closed, 1)
     assert.deepEqual(busy, [true, false])
   })
@@ -123,7 +117,7 @@ test('modal capture keeps the form open for another expense and retains its date
     slots[0] = { description: 'Almuerzo', amount: '12', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: '' }
     const previousRAF = global.requestAnimationFrame
     global.requestAnimationFrame = fn => fn()
-    try { await submitReviewed(render, form, { preventDefault() {}, nativeEvent: { submitter: { getAttribute: () => 'another' } } }) }
+    try { await submit(render, form, { preventDefault() {}, nativeEvent: { submitter: { getAttribute: () => 'another' } } }) }
     finally { if (previousRAF === undefined) delete global.requestAnimationFrame; else global.requestAnimationFrame = previousRAF }
     assert.equal(closed, 0)
     assert.deepEqual(slots[0], { description: '', amount: '', categoryId: '1', paymentMethodId: '1', date: '2026-10-01', tags: '' })
@@ -139,7 +133,7 @@ test('modal capture stays open with entered data after a failed save and release
     slots[0] = entered
     const log = console.error
     console.error = () => {}; failSave = true
-    try { await submitReviewed(render, form, event) }
+    try { await submit(render, form, event) }
     finally { failSave = false; console.error = log }
     assert.equal(closed, 0)
     assert.deepEqual(slots[0], entered)
@@ -180,7 +174,7 @@ test('invalid optional tags expand their details and receive focus before saving
     const details = { open: false }; let focused = false
     refs[1].current = { querySelector: selector => selector === '#expense-extra-details' ? details : selector === '#expense-tags' ? { focus() { focused = true } } : null }
     saved = undefined
-    await submitReviewed(render, form, event)
+    await submit(render, form, event)
     assert.equal(details.open, true)
     assert.equal(focused, true)
     assert.equal(saved, undefined)

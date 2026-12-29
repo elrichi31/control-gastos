@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
-import { format, startOfMonth, endOfMonth, isSameDay, subDays, subMonths } from "date-fns"
+import { format, startOfMonth, endOfMonth, isSameDay, subDays } from "date-fns"
 import { es } from "date-fns/locale"
 import { toDateWithTime } from "@/lib/utils"
 import { PageShell } from "@/components/ui/page-layout"
@@ -15,9 +15,10 @@ import {
 } from "@/components/dashboard"
 import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
 import { formatMoney } from "@/lib/utils"
-import { getDaysInMonth, differenceInCalendarDays } from "date-fns"
 import { MonthPlanning, MonthPlanningSummary } from "@/components/dashboard/MonthPlanning"
 import { buildMonthPlan, categoryUsage } from "@/lib/month-planning"
+import { comparablePreviousMonth } from "@/lib/month-comparison"
+import { useExpenseForecastQuery } from "@/hooks/useExpenseForecastQuery"
 import { useMonthPlanQuery } from "@/hooks/useMonthPlanQuery"
 import { CategoryRanking } from "@/components/stats/category-ranking"
 import { EmailPendingBanner } from "@/components/dashboard/EmailPendingBanner"
@@ -40,12 +41,12 @@ export default function DashboardPage() {
     }, [])
     const currentMonth = useMemo(() => startOfMonth(currentDate), [currentDate])
     const currentMonthEnd = useMemo(() => endOfMonth(currentDate), [currentDate])
-    const lastMonth = useMemo(() => startOfMonth(subMonths(currentDate, 1)), [currentDate])
-    const lastMonthEnd = useMemo(() => endOfMonth(subMonths(currentDate, 1)), [currentDate])
     const today = format(currentDate, 'yyyy-MM-dd')
     const monthKey = today.slice(0, 7)
     const planQuery = useMonthPlanQuery(monthKey)
     const { budgetTotal, budgetCategories = [], rules = [], recurringLinks = {} } = planQuery.data ?? {}
+    const forecastQuery = useExpenseForecastQuery(today)
+    const forecast = forecastQuery.data
     const planLoading = planQuery.isPending
     const planError = planQuery.error?.message ?? null
 
@@ -58,13 +59,11 @@ export default function DashboardPage() {
         })
     }, [gastos, currentMonth, currentMonthEnd])
 
-    // Gastos del mes pasado
-    const lastMonthExpenses = useMemo(() => {
-        return gastos.filter(g => {
-            const fecha = toDateWithTime(g.fecha)
-            return fecha >= lastMonth && fecha <= lastMonthEnd
-        })
-    }, [gastos, lastMonth, lastMonthEnd])
+    // Mes anterior hasta el mismo día: comparar contra el mes entero daría una bajada falsa.
+    const previous = useMemo(() => comparablePreviousMonth(today, gastos), [today, gastos])
+    const lastMonthExpenses = previous.expenses
+    const previousMonthName = format(toDateWithTime(`${previous.month}-01`), 'MMMM', { locale: es })
+    const vsPrevious = previous.untilDay === 1 ? `vs. 1 de ${previousMonthName}` : `vs. 1 al ${previous.untilDay} de ${previousMonthName}`
 
     // Gastos de hoy
     const todayExpenses = useMemo(() => {
@@ -102,11 +101,12 @@ export default function DashboardPage() {
 
     const ayerTotal = yesterdayExpenses.reduce((sum, g) => sum + g.monto, 0)
 
-    // Proyeccion de cierre: mismo criterio que en Estadisticas (ritmo diario
-    // sobre los dias ya transcurridos, extrapolado al mes completo).
-    const diasTranscurridos = differenceInCalendarDays(currentDate, currentMonth) + 1
-    const ritmoDiario = diasTranscurridos > 0 ? currentMonthTotal / diasTranscurridos : 0
-    const proyeccionMes = ritmoDiario * getDaysInMonth(currentDate)
+    // Misma estimación que Estadísticas > Proyecciones, contra el cierre completo del mes anterior.
+    const projected = forecast?.projected ?? null
+    const previousClose = forecast?.previous?.total ?? 0
+    const projectionHelp = forecastQuery.isPending ? "Calculando…"
+        : !forecast ? "No se pudo calcular"
+        : projected === null ? "Aún faltan datos para estimar" : "sin mes anterior"
 
     // Calcular progreso de categorías del presupuesto
     const categoryProgress = useMemo(() => {
@@ -151,7 +151,8 @@ export default function DashboardPage() {
         expenses: gastos.map(g => ({ ...g, gasto_recurrente_id: recurringLinks[g.id] })),
         rules,
         categories: categoryProgress,
-    }), [today, budgetTotal, gastos, recurringLinks, rules, categoryProgress])
+        projection: projected,
+    }), [today, budgetTotal, gastos, recurringLinks, rules, categoryProgress, projected])
 
     if (expensesError && !loading) return (
         <PageShell><MonthPlanningSummary plan={monthPlan} loading={false}
@@ -179,27 +180,34 @@ export default function DashboardPage() {
             <DashboardHeader currentDate={currentDate} />
 
             <div className="space-y-4">
+                {/* Lo primero: cuánto se puede gastar todavía */}
+                <MonthPlanningSummary plan={monthPlan} loading={planLoading} error={planError}
+                    onRetry={() => void planQuery.refetch()} />
+
                 <EmailPendingBanner />
 
-                {/* Misma fila de KPIs que en Estadisticas, para que ambas pantallas se lean igual */}
+                {/* Misma fila de KPIs que en Estadísticas, para que ambas pantallas se lean igual */}
                 <StatTileRow>
                     <StatTile
                         etiqueta="Gasto del mes"
                         valor={formatMoney(currentMonthTotal)}
                         delta={lastMonthTotal > 0 ? monthlyChangePercentage : null}
-                        ayuda="sin mes anterior"
+                        comparacion={vsPrevious}
+                        ayuda="sin gastos para comparar"
                     />
                     <StatTile
                         etiqueta="Hoy"
                         valor={formatMoney(todayTotal)}
                         delta={ayerTotal > 0 ? ((todayTotal - ayerTotal) / ayerTotal) * 100 : null}
-                        ayuda={`${todayExpenses.length} ${todayExpenses.length === 1 ? "transaccion" : "transacciones"}`}
+                        comparacion="vs. ayer"
+                        ayuda={`${todayExpenses.length} ${todayExpenses.length === 1 ? "transacción" : "transacciones"}`}
                     />
                     <StatTile
-                        etiqueta="Proyeccion de cierre"
-                        valor={formatMoney(proyeccionMes)}
-                        delta={lastMonthTotal > 0 ? ((proyeccionMes - lastMonthTotal) / lastMonthTotal) * 100 : null}
-                        ayuda={`ritmo de ${formatMoney(ritmoDiario)}/dia`}
+                        etiqueta="Proyección de cierre"
+                        valor={projected === null ? "—" : formatMoney(projected)}
+                        delta={projected !== null && previousClose > 0 ? ((projected - previousClose) / previousClose) * 100 : null}
+                        comparacion={`vs. cierre de ${previousMonthName}`}
+                        ayuda={projectionHelp}
                     />
                     <StatTile
                         etiqueta="Transacciones"
@@ -208,12 +216,10 @@ export default function DashboardPage() {
                             ? ((currentMonthExpenses.length - lastMonthExpenses.length) / lastMonthExpenses.length) * 100
                             : null}
                         invertirColor={false}
-                        ayuda="sin mes anterior"
+                        comparacion={vsPrevious}
+                        ayuda="sin gastos para comparar"
                     />
                 </StatTileRow>
-
-                <MonthPlanningSummary plan={monthPlan} loading={planLoading} error={planError}
-                    onRetry={() => void planQuery.refetch()} />
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
                     <ExpenseCalendar currentDate={currentDate} expenses={currentMonthExpenses} />

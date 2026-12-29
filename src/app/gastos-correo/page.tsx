@@ -29,7 +29,7 @@ type Pendiente = { id: number; tipo: 'gasto' | 'ingreso'; origen: string; fecha:
 type Tab = 'nuevos' | 'duplicados' | 'recibidos'
 type PageMeta = { counts: Record<Tab, number>; total: number; page: number; pages: number }
 const tabOf = (p: Pendiente, otros: Set<number>): Tab => p.tipo === 'ingreso' ? 'recibidos' : p.coincidencias.length && !otros.has(p.id) ? 'duplicados' : 'nuevos'
-const selectClass = 'h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-base shadow-xs dark:[color-scheme:dark] focus-visible:outline-2 focus-visible:outline-ring sm:text-[13px]'
+const selectClass = 'h-11 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-card px-2.5 text-base shadow-xs transition-colors hover:border-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 dark:[color-scheme:dark] focus-visible:outline-2 focus-visible:outline-ring sm:text-[13px]'
 const half = (n: number) => Math.round(n * 50) / 100
 
 export default function EmailExpensesPage() {

@@ -97,7 +97,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
   const activeLabel = getActiveFilterLabel()
 
   return (
-    <div className="bg-card rounded-lg border border-border p-4">
+    <div className="bg-card rounded-xl border border-border p-4 shadow-xs">
       <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
         <div className="flex items-center gap-2 text-foreground font-medium min-w-fit">
           <Filter className="h-4 w-4" />
@@ -109,7 +109,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
             value={filters.filterType}
             onValueChange={handleFilterTypeChange}
           >
-            <SelectTrigger className="w-[180px] bg-muted border-border">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Seleccionar filtro" />
             </SelectTrigger>
             <SelectContent className="bg-card">
@@ -127,7 +127,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               value={filters.year}
               onValueChange={(value) => handleFilterChange("year", value)}
             >
-              <SelectTrigger className="w-[100px]">
+              <SelectTrigger className="w-[calc(50%-0.375rem)] sm:w-[100px]">
                 <SelectValue placeholder="Año" />
               </SelectTrigger>
               <SelectContent>
@@ -145,7 +145,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               value={filters.month}
               onValueChange={(value) => handleFilterChange("month", value)}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[calc(50%-0.375rem)] sm:w-[140px]">
                 <SelectValue placeholder="Mes" />
               </SelectTrigger>
               <SelectContent>

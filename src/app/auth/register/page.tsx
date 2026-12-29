@@ -162,7 +162,7 @@ export default function RegisterPage() {
                   placeholder="Tu nombre"
                   value={formData.firstName}
                   onChange={handleChange}
-                  className="h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
               </div>
@@ -177,7 +177,7 @@ export default function RegisterPage() {
                   placeholder="Tu apellido"
                   value={formData.lastName}
                   onChange={handleChange}
-                  className="h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
               </div>
@@ -195,7 +195,7 @@ export default function RegisterPage() {
                 placeholder="tu@email.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                 required
               />
             </div>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
                   placeholder="Mínimo 6 caracteres"
                   value={formData.password}
                   onChange={handleChange}
-                  className="h-12 px-4 pr-12 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
                 <button
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                   placeholder="Confirma tu contraseña"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="h-12 px-4 pr-12 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
                 <button

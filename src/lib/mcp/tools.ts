@@ -56,7 +56,8 @@ async function listRecurring(userId: string, db: SupabaseClient) {
   const anualActivos = recurrentes.filter(r => r.activo).reduce((s, r) => s + r.costo_anual, 0)
   return { recurrentes, total_mensual_activos: round(anualActivos / 12), total_anual_activos: round(anualActivos) }
 }
-// Same numbers as the web dashboard: both go through buildMonthPlan.
+// Same spending, commitments and available as the web dashboard (buildMonthPlan). The projection
+// alert here still uses the linear pace; the dashboard uses the forecast model from Estadísticas.
 async function monthSummary(p: z.infer<typeof expenseSchemas.resumen_mes>, userId: string, db: SupabaseClient) {
   const mes = p.mes || p.hoy.slice(0, 7)
   const [year, month] = mes.split('-').map(Number)

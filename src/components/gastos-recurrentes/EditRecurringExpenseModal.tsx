@@ -133,7 +133,6 @@ export function EditRecurringExpenseModal({
           <div className="space-y-2">
             <Label htmlFor="descripcion" className="text-foreground">Descripción</Label>
             <Input
-              controlSize="form"
               id="descripcion"
               value={formData.descripcion}
               onChange={(e) => handleChange("descripcion", e.target.value)}
@@ -146,7 +145,6 @@ export function EditRecurringExpenseModal({
           <div className="space-y-2">
             <Label htmlFor="monto" className="text-foreground">{foreignTax.enabled ? "Precio sin impuestos" : "Monto"}</Label>
             <Input
-              controlSize="form"
               id="monto"
               type="number"
               step="0.01"
@@ -165,7 +163,7 @@ export function EditRecurringExpenseModal({
               value={formData.categoria_id}
               onValueChange={(value) => handleChange("categoria_id", value)}
             >
-              <SelectTrigger controlSize="form">
+              <SelectTrigger>
                 <SelectValue placeholder="Selecciona una categoría" />
               </SelectTrigger>
               <SelectContent>
@@ -185,7 +183,7 @@ export function EditRecurringExpenseModal({
               value={formData.metodo_pago_id}
               onValueChange={(value) => handleChange("metodo_pago_id", value)}
             >
-              <SelectTrigger controlSize="form">
+              <SelectTrigger>
                 <SelectValue placeholder="Selecciona un método" />
               </SelectTrigger>
               <SelectContent>
@@ -205,7 +203,7 @@ export function EditRecurringExpenseModal({
               value={formData.frecuencia}
               onValueChange={(value) => handleChange("frecuencia", value as Frecuencia)}
             >
-              <SelectTrigger controlSize="form">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -224,7 +222,7 @@ export function EditRecurringExpenseModal({
                 value={formData.dia_semana}
                 onValueChange={(value) => handleChange("dia_semana", value)}
               >
-                <SelectTrigger controlSize="form">
+                <SelectTrigger>
                   <SelectValue placeholder="Selecciona un día" />
                 </SelectTrigger>
                 <SelectContent>
@@ -243,7 +241,7 @@ export function EditRecurringExpenseModal({
             <div className="space-y-2">
               <Label className="text-foreground">Mes</Label>
               <Select value={formData.mes_anual} onValueChange={(value) => handleChange("mes_anual", value)}>
-                <SelectTrigger controlSize="form">
+                <SelectTrigger>
                   <SelectValue placeholder="Selecciona el mes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -260,7 +258,6 @@ export function EditRecurringExpenseModal({
             <div className="space-y-2">
               <Label htmlFor="dia_mes" className="text-foreground">Día del mes (1-31; si el mes es más corto, el último día)</Label>
               <Input
-                controlSize="form"
                 id="dia_mes"
                 type="number"
                 min="1"
@@ -277,7 +274,6 @@ export function EditRecurringExpenseModal({
           <div className="space-y-2">
             <Label htmlFor="fecha_inicio" className="text-foreground">Fecha de inicio</Label>
             <Input
-              controlSize="form"
               id="fecha_inicio"
               type="date"
               value={formData.fecha_inicio}
@@ -302,7 +298,6 @@ export function EditRecurringExpenseModal({
             </div>
             {formData.usarFechaFin && (
               <Input
-                controlSize="form"
                 id="fecha_fin"
                 type="date"
                 value={formData.fecha_fin}

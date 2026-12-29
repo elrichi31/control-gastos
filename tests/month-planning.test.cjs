@@ -53,3 +53,9 @@ test('days 29-31 reserve the last day of shorter months and yearly rules only in
   assert.equal(plan({ rules: [yearly] }).committed, 50)
   assert.equal(plan({ today: '2026-11-02', rules: [yearly] }).committed, 0)
 })
+test('the projection alert follows the shared forecast when given, and stays quiet without an estimate', () => {
+  const expenses = [{ fecha: '2026-10-01', monto: 100 }]
+  assert.deepEqual(plan({ expenses, projection: 1200 }).alerts, [{ kind: 'projection', amount: 200 }])
+  assert.deepEqual(plan({ expenses, projection: 900 }).alerts, [])
+  assert.deepEqual(plan({ expenses, projection: null }).alerts, [])
+})

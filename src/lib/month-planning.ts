@@ -9,8 +9,10 @@ const money = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 
 /** Calendar-date forecasts, not bank balances or proof of payment. Today is
  * already covered by recorded spending; reserve only strictly future dates. */
-export function buildMonthPlan({ today, budget, expenses, rules, categories, includeToday = false }: {
+export function buildMonthPlan({ today, budget, expenses, rules, categories, includeToday = false, projection }: {
   today: string; budget?: number; expenses: Expense[]; rules: PlanningRule[]; categories: Category[]; includeToday?: boolean
+  /** Cierre estimado por el modelo de Estadísticas. null: aún no hay estimación, sin aviso. Si se omite, ritmo lineal. */
+  projection?: number | null
 }) {
   const [year, month, day] = today.split('-').map(Number)
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
@@ -39,13 +41,13 @@ export function buildMonthPlan({ today, budget, expenses, rules, categories, inc
   const daysLeft = days - day + 1
   // Future-dated recorded entries are not extrapolated as spending already elapsed.
   const elapsedSpent = monthExpenses.filter(e => e.fecha.slice(0, 10) <= today).reduce((sum, e) => sum + Number(e.monto), 0)
-  const projected = money(elapsedSpent / day * days)
+  const projected = projection === undefined ? money(elapsedSpent / day * days) : projection
   const alerts: PlanAlert[] = []
   for (const cat of categories) {
     if (cat.gastado > cat.presupuestado) alerts.push({ kind: 'exceeded', category: cat.nombre, amount: money(cat.gastado - cat.presupuestado) })
     else if (cat.presupuestado > 0 && cat.gastado >= cat.presupuestado * 0.8) alerts.push({ kind: 'near', category: cat.nombre, amount: money(cat.presupuestado - cat.gastado) })
   }
-  if (budget != null && projected > budget) alerts.push({ kind: 'projection', amount: money(projected - budget) })
+  if (budget != null && projected != null && projected > budget) alerts.push({ kind: 'projection', amount: money(projected - budget) })
   if (available !== null && available < 0) alerts.push({ kind: 'commitments', amount: -available })
   return { spent, remaining, committed, available, daysLeft, daily: available === null ? null : money(Math.max(0, available) / daysLeft), upcoming, alerts }
 }

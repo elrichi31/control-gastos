@@ -13,7 +13,7 @@ Servidor remoto en `https://TU_DOMINIO/api/mcp`, con **Streamable HTTP**, SDK of
 | `crear_gasto` | `expenses:write` | Un gasto manual propio |
 | `editar_gasto` | `expenses:write` | Un gasto propio que no pertenezca a una serie recurrente existente, previa confirmación |
 | `eliminar_gasto` | `expenses:write` | Un gasto propio que no pertenezca a una serie recurrente existente, previa confirmación |
-| `resumen_mes` | `expenses:read` | Gastado, restante, recurrentes por venir, disponible, proyección, alertas y avance por categoría (mismo cálculo que el dashboard) |
+| `resumen_mes` | `expenses:read` | Gastado, restante, recurrentes por venir, disponible, proyección, alertas y avance por categoría (mismo cálculo que el dashboard, salvo el aviso de proyección, que aquí usa el ritmo lineal) |
 | `listar_recurrentes` | `expenses:read` | Recurrentes propios con próximo cobro, costo mensual/anual, último cambio de precio y totales |
 | `cambiar_estado_recurrente` | `expenses:write` | Pausar o reanudar un recurrente propio, previa confirmación |
 | `saltar_recurrente` | `expenses:write` | Omitir solo el próximo cobro de un recurrente activo propio, previa confirmación |
