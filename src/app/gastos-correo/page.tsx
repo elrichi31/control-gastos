@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Inbox, Loader2, Globe, Pencil, RefreshCw, Search, X } from 'lucide-react'
+import { Check, Inbox, Loader2, Globe, Pencil, RefreshCw, Repeat, Search, X } from 'lucide-react'
 import { toast } from "sonner"
 import { PageShell, PageHeader } from '@/components/ui/page-layout'
 import { PageTitle } from '@/components/layout/PageTitle'
@@ -21,11 +21,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseData } from '@/lib/query/client'
 import { formatDate, formatMoney } from '@/lib/utils'
 import { acceptEmailImports, fetchEmailImportPage, saveEmailAlias, syncEmailImport, updateEmailImport } from '@/services/email-import'
-import type { Candidate } from '@/lib/email-matches'
+import { looksShared, type Candidate, type RecurringMatch } from '@/lib/email-matches'
 import styles from './review.module.css'
 
 type Coincidencia = Candidate
-type Pendiente = { id: number; tipo: 'gasto' | 'ingreso'; origen: string; fecha: string; descripcion: string; descripcion_original?: string; destinatario?: string | null; alias?: string; monto: number; categoria_id: number | null; coincidencias: Coincidencia[] }
+type Pendiente = { id: number; tipo: 'gasto' | 'ingreso'; origen: string; fecha: string; descripcion: string; descripcion_original?: string; destinatario?: string | null; alias?: string; monto: number; categoria_id: number | null; coincidencias: Coincidencia[]; enlazables?: Coincidencia[] }
 type Tab = 'nuevos' | 'duplicados' | 'recibidos'
 type PageMeta = { counts: Record<Tab, number>; total: number; page: number; pages: number }
 const tabOf = (p: Pendiente, otros: Set<number>): Tab => p.tipo === 'ingreso' ? 'recibidos' : p.coincidencias.length && !otros.has(p.id) ? 'duplicados' : 'nuevos'
@@ -51,6 +51,9 @@ export default function EmailExpensesPage() {
   const [exteriorPor, setExteriorPor] = useState<Record<number, ForeignTaxState>>({})
   const [editing, setEditing] = useState<number | null>(null)
   const [updatePrice, setUpdatePrice] = useState<Record<string, boolean>>({})
+  const [keepAmount, setKeepAmount] = useState<Record<string, boolean>>({})
+  const [linking, setLinking] = useState<number | null>(null)
+  const [linkRule, setLinkRule] = useState<number | null>(null)
   const mounted = useRef(true)
   const queue = useRef<ReturnType<typeof getSessionEmailReviewQueue> | null>(null)
   const review = useRemoteQuery([...queryKeys.email, 'page', tab, page, query, [...noEsDuplicado].sort((a,b) => a-b)], signal => fetchEmailImportPage<Pendiente>({ tab, page, query, otros: noEsDuplicado }, signal))
@@ -172,6 +175,26 @@ export default function EmailExpensesPage() {
     if (added.length) setSelected(prev => { const next = new Set(prev); added.forEach(id => next.delete(id)); return next })
   }
   const descartar = (p: Pendiente) => enqueue(p, { descartar: [p.id] }, 'descartados', `Descartado · ${p.descripcion}`)
+  const matchKey = (p: Pendiente, r: RecurringMatch) => `${p.id}:${r.id}:${r.fecha}`
+  const keeps = (p: Pendiente, r: RecurringMatch) => r.diferencia !== 0 && (keepAmount[matchKey(p, r)] ?? looksShared(r))
+  const updates = (p: Pendiente, r: RecurringMatch) => r.diferencia !== 0 && !keeps(p, r) && !!updatePrice[matchKey(p, r)]
+  function confirmarCobro(p: Pendiente, c: Coincidencia, manual = false) {
+    const r = c.recurrente!
+    enqueue(p, { recurrente: { id: p.id, recurrente_id: r.id, fecha: r.fecha, esperado: r.esperado, actualizar_precio: updates(p, r), ...(keeps(p, r) ? { mantener_monto: true } : {}), ...(manual ? { manual: true } : {}) } }, 'vinculados', `Cobrado${updates(p, r) ? ' y precio actualizado' : ''} · ${c.gasto.descripcion}`)
+  }
+  /** Qué se cobró frente a lo esperado, y qué hacer si no coincide. */
+  const cobro = (p: Pendiente, c: Coincidencia) => {
+    const r = c.recurrente!, key = matchKey(p, r)
+    return <div className="mt-2 space-y-1.5 text-xs">
+      <p className="font-medium">Recurrente del {formatDate(r.fecha)}</p>
+      <p className="text-muted-foreground">Esperado {formatMoney(r.esperado)} · Tarjeta {formatMoney(r.cobrado)}{r.impuestos ? ' (sin impuestos)' : ''}</p>
+      {keeps(p, r) ? <p className="font-medium">Se queda en {formatMoney(c.gasto.monto)}</p>
+        : <p className={r.diferencia ? 'font-medium' : 'text-muted-foreground'}>{r.diferencia > 0 ? `Subió ${formatMoney(r.diferencia)}` : r.diferencia < 0 ? `Bajó ${formatMoney(-r.diferencia)}` : 'Sin cambio de precio'}</p>}
+      {r.impuestos && !keeps(p, r) && <p className="text-muted-foreground">Total con tus impuestos: {formatMoney(r.total)}</p>}
+      {r.diferencia !== 0 && <label className="flex min-h-11 cursor-pointer items-center gap-2 sm:min-h-8"><input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" aria-label={`Mantener mi monto de ${c.gasto.descripcion}`} disabled={syncing} checked={keeps(p, r)} onChange={e => setKeepAmount(prev => ({ ...prev, [key]: e.target.checked }))} />Mantener mi monto (es compartido)</label>}
+      {r.diferencia !== 0 && !keeps(p, r) && <label className="flex min-h-11 cursor-pointer items-center gap-2 sm:min-h-8"><input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" aria-label={`Actualizar próximos cobros de ${c.gasto.descripcion}`} disabled={syncing} checked={updates(p, r)} onChange={e => setUpdatePrice(prev => ({ ...prev, [key]: e.target.checked }))} />Usar este precio en próximos cobros</label>}
+    </div>
+  }
   // Sincronizar lee solo lo reciente; "Revisar todo" vuelve a leer desde enero (más lento).
   async function sync(completo = false) {
     if (syncing || queue.current!.pendingCount() || aliasSaving !== null) return
@@ -227,7 +250,6 @@ export default function EmailExpensesPage() {
                 <tbody>{rows.map(p => {
                   const elegido = p.coincidencias.find(c => c.gasto.id === elegidoPor[p.id]) ?? p.coincidencias[0]
                   const recurring = elegido?.recurrente
-                  const priceKey = recurring ? `${p.id}:${recurring.id}:${recurring.fecha}` : ''
                   return <tr key={p.id}>
                     {tab === 'nuevos' && <td className={styles.selection}><label className="inline-flex min-h-11 min-w-6 items-center"><input type="checkbox" className="h-4 w-4 accent-primary" disabled={syncing} checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Seleccionar ${p.descripcion}`} /></label></td>}
                     <td data-label="Movimiento" className={styles.movement}>
@@ -243,13 +265,7 @@ export default function EmailExpensesPage() {
                     </> : <td data-label={tab === 'duplicados' ? 'Gasto existente' : 'Descontar de'} className={styles.match}>
                       {elegido ? <>
                         <select className={selectClass} disabled={syncing} aria-label={`Gasto existente para ${p.descripcion}`} value={elegido.gasto.id} onChange={e => setElegidoPor(prev => ({ ...prev, [p.id]: Number(e.target.value) }))}>{p.coincidencias.map(c => <option key={c.gasto.id} value={c.gasto.id}>{c.gasto.descripcion} · {formatMoney(c.gasto.monto)}</option>)}</select>
-                        {recurring ? <div className="mt-2 space-y-1.5 text-xs">
-                          <p className="font-medium">Posible cobro recurrente · {recurring.fecha}</p>
-                          <p className="text-muted-foreground">Esperado {formatMoney(recurring.esperado)} · Correo {formatMoney(recurring.cobrado)}{recurring.impuestos ? ' (sin impuestos configurados)' : ''}</p>
-                          <p className={recurring.diferencia ? 'font-medium' : 'text-muted-foreground'}>{recurring.diferencia > 0 ? `Subió ${formatMoney(recurring.diferencia)}` : recurring.diferencia < 0 ? `Bajó ${formatMoney(-recurring.diferencia)}` : 'Sin cambio de precio'}</p>
-                          {recurring.impuestos && <p className="text-muted-foreground">Total con tus impuestos: {formatMoney(recurring.total)}</p>}
-                          {recurring.diferencia !== 0 && <label className="flex min-h-11 cursor-pointer items-center gap-2 sm:min-h-8"><input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" aria-label={`Actualizar próximos cobros de ${elegido.gasto.descripcion}`} disabled={syncing} checked={updatePrice[priceKey] ?? false} onChange={e => setUpdatePrice(prev => ({ ...prev, [priceKey]: e.target.checked }))} />Usar este precio en próximos cobros</label>}
-                        </div> : <p className="mt-1.5 text-xs text-muted-foreground">{elegido.gasto.fecha}{tab === 'recibidos' ? ` · Quedará en ${formatMoney(elegido.gasto.monto - p.monto)}` : ` · ${elegido.kind === 'mitad' ? 'Registraste la mitad' : 'Mismo monto'} · ${elegido.dias ? `${elegido.dias} día(s) de diferencia` : 'Mismo día'}`}</p>}
+                        {recurring ? cobro(p, elegido) : <p className="mt-1.5 text-xs text-muted-foreground">{elegido.gasto.fecha}{tab === 'recibidos' ? ` · Quedará en ${formatMoney(elegido.gasto.monto - p.monto)}` : ` · ${elegido.kind === 'mitad' ? 'Registraste la mitad' : 'Mismo monto'} · ${elegido.dias ? `${elegido.dias} día(s) de diferencia` : 'Mismo día'}`}</p>}
                         {tab === 'duplicados' && !recurring && <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer py-1 hover:text-foreground">Ver comparación</summary><p className="py-1 break-words">{elegido.gasto.descripcion}{elegido.gasto.categoria ? ` · ${elegido.gasto.categoria.nombre}` : ''}. {elegido.veredicto === 'encaja' ? 'El comercio encaja con tu descripción.' : elegido.veredicto === 'desconocido' ? 'El correo no especifica qué se compró.' : 'Coincidencia por fecha e importe; confirma antes de vincular.'}</p></details>}
                       </> : <p className="text-xs text-muted-foreground">No hay un gasto compatible de los últimos 20 días.</p>}
                     </td>}
@@ -258,9 +274,9 @@ export default function EmailExpensesPage() {
                       <div className={`flex items-center gap-1.5 ${tab === 'nuevos' ? '' : 'flex-wrap'}`}>
                         {tab === 'nuevos' ? <>
                           <Button size="sm" disabled={syncing || !canAccept(p)} aria-label={`Aceptar ${p.descripcion}`} onClick={() => aceptar([p])}><Check aria-hidden="true" />Aceptar</Button>
-                          <ActionMenu label={`Más acciones de ${saveAs(p)}`} disabled={syncing} items={[{ label: 'Editar detalles', icon: Pencil, onSelect: () => setEditing(p.id) }, { label: 'Descartar', icon: X, onSelect: () => descartar(p), destructive: true }]} />
+                          <ActionMenu label={`Más acciones de ${saveAs(p)}`} disabled={syncing} items={[{ label: 'Editar detalles', icon: Pencil, onSelect: () => setEditing(p.id) }, ...(p.enlazables?.length ? [{ label: 'Es un gasto recurrente', icon: Repeat, onSelect: () => { setLinkRule(null); setLinking(p.id) } }] : []), { label: 'Descartar', icon: X, onSelect: () => descartar(p), destructive: true }]} />
                         </> : <>
-                          {elegido && (recurring ? <Button size="sm" disabled={syncing} aria-label={`Confirmar cobro de ${elegido.gasto.descripcion}`} onClick={() => enqueue(p, { recurrente: { id: p.id, recurrente_id: recurring.id, fecha: recurring.fecha, esperado: recurring.esperado, actualizar_precio: recurring.diferencia !== 0 && !!updatePrice[priceKey] } }, 'vinculados', `Cobro confirmado${updatePrice[priceKey] ? ' y precio actualizado' : ''} · ${elegido.gasto.descripcion}`)}>Confirmar cobro</Button> : <Button size="sm" className="min-h-11 sm:min-h-0" disabled={syncing || (tab === 'recibidos' && elegido.gasto.monto <= p.monto)} onClick={() => enqueue(p, { vincular: [{ id: p.id, gasto_id: elegido.gasto.id }] }, 'vinculados', `${tab === 'duplicados' ? 'Vinculado sin duplicar' : 'Devolución descontada'} · ${p.descripcion}`)}>{tab === 'duplicados' ? 'Es el mismo' : 'Descontar'}</Button>)}
+                          {elegido && (recurring ? <Button size="sm" disabled={syncing} aria-label={`Confirmar cobro de ${elegido.gasto.descripcion}`} onClick={() => confirmarCobro(p, elegido)}><Check aria-hidden="true" />Marcar cobrado</Button> : <Button size="sm" className="min-h-11 sm:min-h-0" disabled={syncing || (tab === 'recibidos' && elegido.gasto.monto <= p.monto)} onClick={() => enqueue(p, { vincular: [{ id: p.id, gasto_id: elegido.gasto.id }] }, 'vinculados', `${tab === 'duplicados' ? 'Vinculado sin duplicar' : 'Devolución descontada'} · ${p.descripcion}`)}>{tab === 'duplicados' ? 'Es el mismo' : 'Descontar'}</Button>)}
                           {tab === 'duplicados' ? <Button size="sm" variant="outline" disabled={syncing} onClick={() => { setNoEsDuplicado(prev => new Set(prev).add(p.id)); goTo('nuevos') }}>Es otro gasto</Button> : null}
                           <Button size="sm" variant="ghost" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:min-h-0" disabled={syncing} onClick={() => descartar(p)}>Descartar</Button>
                         </>}
@@ -300,6 +316,26 @@ export default function EmailExpensesPage() {
             </div>
             <ForeignTaxInline id={`exterior-${p.id}`} base={parte(p)} value={exterior(p)} disabled={syncing} onChange={value => setExteriorPor(prev => ({ ...prev, [p.id]: value }))} />
             <DialogFooter><Button onClick={() => setEditing(null)} disabled={!validDescription(p) || !!validateForeignTax(exterior(p))}>Listo</Button></DialogFooter>
+          </DialogContent>}
+        </Dialog>
+      })()}
+      {(() => {
+        const p = pendientes.find(item => item.id === linking)
+        const options = p?.enlazables ?? []
+        const choice = options.find(c => c.recurrente!.id === linkRule) ?? options[0]
+        return <Dialog open={!!p && !!choice} onOpenChange={open => { if (!open) setLinking(null) }}>
+          {p && choice && <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Enlazar con un recurrente</DialogTitle>
+              <DialogDescription className="break-words">{p.descripcion_original ?? p.descripcion} · {formatMoney(p.monto)} · {formatDate(p.fecha)}</DialogDescription>
+            </DialogHeader>
+            <div>
+              <label htmlFor="enlazar-recurrente" className="text-sm font-medium">¿Cuál es?</label>
+              <select id="enlazar-recurrente" className={`${selectClass} mt-1.5`} value={choice.recurrente!.id} onChange={e => setLinkRule(Number(e.target.value))}>{options.map(c => <option key={c.recurrente!.id} value={c.recurrente!.id}>{c.gasto.descripcion} · {formatMoney(c.gasto.monto)} · {formatDate(c.recurrente!.fecha)}</option>)}</select>
+              {cobro(p, choice)}
+              <p className="mt-2 text-xs text-muted-foreground">No se crea otro gasto. La próxima vez que llegue un cobro parecido, te lo sugerimos solo.</p>
+            </div>
+            <DialogFooter><Button disabled={syncing} onClick={() => { confirmarCobro(p, choice, true); setLinking(null) }}><Check aria-hidden="true" />Marcar cobrado</Button></DialogFooter>
           </DialogContent>}
         </Dialog>
       })()}

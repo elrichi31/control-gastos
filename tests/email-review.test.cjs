@@ -134,6 +134,21 @@ test('confirmar recurrente envía solo la decisión validada y deriva el usuario
   assert.deepEqual(calls, [{ name: 'confirm_email_recurring', args: { p_user_id: owner, p_correo_id: 1, p_recurrente_id: 7, p_fecha: '2026-10-15', p_update_price: true, p_expected_amount: 10, p_expected_tax: null } }])
 })
 
+test('enlazar a mano acepta un comercio sin parecido y puede conservar el monto propio', async () => {
+  const tables = { correo_consumo: [pending(1, { descripcion: 'SMARTFIT EC', fecha: '2026-10-20', monto: 60 })], categoria: [], gasto_recurrente: [{ id: 7, user_id: owner, descripcion: 'Gimnasio', monto: 30, activo: true, frecuencia: 'mensual', dia_mes: 15, fecha_inicio: '2026-01-01' }], gasto: [{ id: 20, user_id: owner, gasto_recurrente_id: 7, descripcion: 'Gimnasio', monto: 30, fecha: '2026-10-15' }], correo_alias: [] }
+  const calls = []
+  db = { ...fakeDb(tables), rpc: async (name, args) => { calls.push(args); return { data: { vinculados: 1 }, error: null } } }
+  const list = await (await GET(new Request('https://fixture.invalid/api/email-import/yahoo?tab=nuevos'))).json()
+  assert.deepEqual(list.pendientes[0].enlazables.map(c => c.recurrente.fecha), ['2026-10-15'])
+  const choice = { id: 1, recurrente_id: 7, fecha: '2026-10-15', esperado: 30, actualizar_precio: false }
+  assert.equal((await patch({ recurrente: choice })).status, 409)
+  assert.equal((await patch({ recurrente: { ...choice, manual: 'si' } })).status, 400)
+  assert.equal((await patch({ recurrente: { ...choice, manual: true, mantener_monto: true, actualizar_precio: true } })).status, 400)
+  assert.equal((await patch({ recurrente: { ...choice, manual: true, mantener_monto: true } })).status, 200)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].p_keep_amount, true)
+})
+
 test('correo sugiere la categoría del último registro aunque tenga una fecha anterior', async () => {
   db = fakeDb({ correo_consumo: [pending(1, { descripcion: 'CYRANO CUMBAYA' })], correo_alias: [], categoria: [{ id: 1 }, { id: 3 }], gasto: [
     { id: 10, user_id: owner, descripcion: 'Cyrano Cumbayá', categoria_id: 1, fecha: '2026-10-10', monto: 100 },
