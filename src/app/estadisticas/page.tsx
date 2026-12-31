@@ -94,10 +94,13 @@ export default function EstadisticasPage() {
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList aria-label="Vista de estadísticas" className="h-auto p-1">
-          <TabsTrigger value="analysis" className="min-h-11 px-4">Análisis</TabsTrigger>
-          <TabsTrigger value="projections" className="min-h-11 px-4">Proyecciones</TabsTrigger>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <TabsList aria-label="Vista de estadísticas" className="h-auto self-start p-1 sm:h-auto">
+          <TabsTrigger value="analysis" className="min-h-10 px-4 lg:min-h-8">Análisis</TabsTrigger>
+          <TabsTrigger value="projections" className="min-h-10 px-4 lg:min-h-8">Proyecciones</TabsTrigger>
         </TabsList>
+        {!loading && gastos.length > 0 && <div className={activeTab === "analysis" ? "" : "hidden"}><StatsFilterWidget onFiltersChange={setCurrentFilters} /></div>}
+        </div>
         <TabsContent value="analysis" className="mt-0">
       {loading && (
         <div className="space-y-4">
@@ -118,8 +121,6 @@ export default function EstadisticasPage() {
 
       {!loading && !error && (
         <div className="space-y-4">
-          <StatsFilterWidget onFiltersChange={setCurrentFilters} />
-
           {/* Fila de KPIs, cada uno con su variación contra el período anterior */}
           <StatTileRow>
             <StatTile etiqueta="Gasto total" valor={formatMoney(a.kpis.total)} delta={a.kpis.totalDelta} />
@@ -148,28 +149,20 @@ export default function EstadisticasPage() {
             esDiario={!!a.rango && differenceInCalendarDays(a.rango.hasta, a.rango.desde) < 62}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <CategoryChanges analytics={a} />
-            <WeeklySpending analytics={a} />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div className="lg:col-span-7">
+          {/* Dos columnas independientes: cada tarjeta mide lo suyo y no deja huecos junto a la vecina */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-4">
               <CategoryRanking categorias={a.porCategoria} concentracion={a.concentracion} hrefFor={hrefCategoria} />
+              <CategoryChanges analytics={a} />
+              <WeekdayChart dias={a.porDiaSemana} />
+              <FixedVsVariable composicion={a.composicion} />
             </div>
-            <div className="lg:col-span-5">
+            <div className="flex min-w-0 flex-col gap-4">
+              <TopExpenses gastos={a.topGastos} expenses={filteredGastos} />
+              <WeeklySpending analytics={a} />
               <PaymentMethodChart metodos={a.porMetodoPago} />
+              <PurchaseSizes analytics={a} />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <WeekdayChart dias={a.porDiaSemana} />
-            <PurchaseSizes analytics={a} />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <FixedVsVariable composicion={a.composicion} />
-            <TopExpenses gastos={a.topGastos} expenses={filteredGastos} />
           </div>
 
           {/* Cierre con datos de hábito, que no dan para un gráfico */}

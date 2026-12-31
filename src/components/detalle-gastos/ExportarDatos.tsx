@@ -182,7 +182,7 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
               className="flex-1"
               disabled={gastosAExportar.length === 0}
             >
-              <Download className="w-4 h-4 mr-2" />
+              <Download className="w-4 h-4" />
               Exportar
             </Button>
           </div>

@@ -35,7 +35,7 @@ export function MonthCard({ month, data, isCurrentMonth, onRemove }: MonthCardPr
         <div className={`flex flex-wrap items-center justify-between gap-2 mb-4 ${canRemove ? "pr-10" : ""}`}>
           <h3 className="inline-flex items-center gap-2 font-medium text-foreground"><CalendarDays aria-hidden="true" className={`h-4 w-4 ${actual ? "text-primary" : "text-muted-foreground"}`} />{month.name}</h3>
           <span className={`text-xs font-medium rounded-full px-2 py-1 ${actual ? "text-primary bg-primary/10" : "text-muted-foreground bg-muted"}`}>
-            {actual ? "Actual" : data.status === "completed" ? "Mes anterior" : data.status === "pending" ? "Próximo" : "En curso"}
+            {actual ? "Actual" : data.status === "completed" ? "Cerrado" : data.status === "pending" ? "Próximo" : "En curso"}
           </span>
         </div>
         <p className="text-xs text-muted-foreground">Gasto registrado</p>

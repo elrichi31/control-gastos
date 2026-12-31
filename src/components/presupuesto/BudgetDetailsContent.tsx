@@ -1,11 +1,12 @@
 // Componente para manejo del contenido principal del detalle de presupuesto
-import React, { useState } from "react"
+import React, { useRef, useState } from "react"
 import { CopyPlus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { CategoryDetail } from "@/components/presupuesto/CategoryDetail"
 import { getBudgetIndicator } from "@/components/presupuesto/BudgetIndicator"
 import { categoryIcon, categoryTile, categoryTone } from "@/lib/expense-icons"
+import { expensesHref } from "@/lib/expense-filter-state"
 import { formatMoney } from "@/lib/utils"
 import { PresupuestoCategoriaDetalle, CategoriaDB } from "@/lib/constants"
 import type { MovimientoPresupuesto } from "@/types"
@@ -57,8 +58,16 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
   onAddExpenseClick,
   getCategoryTotal,
   getBudgetByCategory,
+  mes,
+  anio,
 }) => {
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
+  const select = (id: number) => {
+    setSelectedId(id)
+    // Con una sola columna el detalle queda debajo de todas las categorías: sin esto parece que no pasó nada.
+    if (!window.matchMedia("(min-width: 1280px)").matches) requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }))
+  }
 
   if (loading) {
     return (
@@ -85,7 +94,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
             <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm">
-                  <Plus className="w-4 h-4 mr-1.5" />
+                  <Plus className="w-4 h-4" />
                   Agregar categoría
                 </Button>
               </DialogTrigger>
@@ -93,7 +102,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
             </Dialog>
           )}
           <Button size="sm" variant="outline" onClick={onCopyFromPreviousMonth}>
-            <CopyPlus className="w-4 h-4 mr-1.5" />
+            <CopyPlus className="w-4 h-4" />
             Copiar mes anterior
           </Button>
         </div>
@@ -101,17 +110,24 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
     )
   }
 
-  const selected = presupuestoCategorias.find(cat => cat.id === selectedId) ?? presupuestoCategorias[0]
+  // Primero lo más cerca (o más allá) de su límite; lo que no tiene monto va al final.
+  const usage = (cat: PresupuestoCategoriaDetalle) => {
+    const budget = getBudgetByCategory(cat.categoria_id)
+    return budget > 0 ? getCategoryTotal(cat.categoria_id) / budget : -1
+  }
+  const ordered = [...presupuestoCategorias].sort((a, b) => usage(b) - usage(a))
+  const selected = ordered.find(cat => cat.id === selectedId) ?? ordered[0]
 
   return (
     <div className="space-y-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-semibold tracking-tight">Por categoría</h2>
-        <span className="text-xs text-muted-foreground">Toca una para ver sus gastos</span>
+        <span className="text-xs text-muted-foreground">Elige una para ver y ajustar su presupuesto</span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {presupuestoCategorias.map(cat => {
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {ordered.map(cat => {
           const name = cat.categoria.nombre
           const Icon = categoryIcon(name)
           const budget = getBudgetByCategory(cat.categoria_id)
@@ -120,13 +136,13 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
           const left = budget - spent
           const active = cat.id === selected.id
           return (
-            <button key={cat.id} type="button" aria-pressed={active} onClick={() => setSelectedId(cat.id)}
+            <button key={cat.id} type="button" aria-pressed={active} onClick={() => select(cat.id)}
               className={`min-w-0 rounded-xl border bg-card p-4 text-left transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.99] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? "border-foreground shadow-sm" : "border-border hover:border-foreground/30"}`}>
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl ${categoryTile(name)}`}><Icon className={`size-5 ${categoryTone(name)}`} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{name}</p>
-                  <p className="text-xs text-muted-foreground">{cat.movimientos.length} {cat.movimientos.length === 1 ? "gasto" : "gastos"}</p>
+                  <p className="text-xs text-muted-foreground">{cat.movimientos.length} {cat.movimientos.length === 1 ? "gasto previsto" : "gastos previstos"}</p>
                 </div>
                 {budget > 0 && <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${state.tone}`}>{Math.round(state.percentage)}%</span>}
               </div>
@@ -159,6 +175,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
         )}
       </div>
 
+      <div ref={detailRef} className="scroll-mt-[calc(4.5rem+env(safe-area-inset-top))] xl:sticky xl:top-[4.5rem]">
       <CategoryDetail
         key={selected.id}
         categoria={selected}
@@ -169,7 +186,10 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
         onEditExpense={onEditExpense}
         onDeleteExpense={onDeleteExpense}
         onDeleteCategory={onDeleteCategory}
+        expensesLink={expensesHref({ from: `${anio}-${String(mes).padStart(2, "0")}-01`, to: `${anio}-${String(mes).padStart(2, "0")}-${new Date(anio, mes, 0).getDate()}`, category: selected.categoria_id })}
       />
+      </div>
+      </div>
     </div>
   )
 }

@@ -39,7 +39,7 @@ export function McpConnectionsDialog({ onChanged }: { onChanged: () => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm"><Settings2 className="mr-2 h-4 w-4" aria-hidden="true" />Administrar permisos</Button>
+        <Button variant="outline" size="sm"><Settings2 className="h-4 w-4" aria-hidden="true" />Administrar permisos</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>

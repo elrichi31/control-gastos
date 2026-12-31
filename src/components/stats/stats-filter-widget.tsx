@@ -1,10 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Filter } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 interface FilterOptions {
   filterType: "year-month" | "year" | "month" | "custom" | "all"
@@ -33,7 +33,7 @@ const months = [
   { value: "diciembre", label: "Diciembre" },
 ]
 
-const years = ["2023", "2024", "2025", "2026"]
+const FIRST_YEAR = 2023
 
 export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
   // Obtener mes y año actual
@@ -72,39 +72,18 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
     setFilters(prev => ({ ...prev, [key]: value }))
   }
 
-  const clearFilters = () => {
-    setFilters(prev => ({ ...prev, filterType: "all" }))
+  const thisYear = Number(currentYear)
+  const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => String(thisYear - i))
+  const monthIndex = months.findIndex(month => month.value === filters.month)
+  const step = (offset: -1 | 1) => {
+    const target = new Date(Number(filters.year), monthIndex + offset, 1)
+    setFilters(prev => ({ ...prev, year: String(target.getFullYear()), month: months[target.getMonth()].value }))
   }
-
-  const getActiveFilterLabel = () => {
-    switch (filters.filterType) {
-      case "year-month":
-        return `${filters.month.charAt(0).toUpperCase() + filters.month.slice(1)} ${filters.year}`
-      case "year":
-        return `Año ${filters.year}`
-      case "month":
-        return filters.month.charAt(0).toUpperCase() + filters.month.slice(1)
-      case "custom":
-        if (filters.dateFrom && filters.dateTo) {
-          return `${filters.dateFrom} - ${filters.dateTo}`
-        }
-        return "Rango personalizado"
-      default:
-        return null
-    }
-  }
-
-  const activeLabel = getActiveFilterLabel()
+  const isFirst = Number(filters.year) <= FIRST_YEAR && monthIndex === 0
+  const isLatest = Number(filters.year) > thisYear || (filters.year === currentYear && monthIndex >= months.findIndex(month => month.value === currentMonth))
 
   return (
-    <div className="bg-card rounded-xl border border-border p-4 shadow-xs">
-      <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-        <div className="flex items-center gap-2 text-foreground font-medium min-w-fit">
-          <Filter className="h-4 w-4" />
-          <span>Filtrar por:</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 flex-1">
+    <div role="group" aria-label="Período" className="flex flex-wrap items-center gap-2">
           <Select
             value={filters.filterType}
             onValueChange={handleFilterTypeChange}
@@ -162,6 +141,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               <Input
                 type="date"
+                aria-label="Desde"
                 value={filters.dateFrom}
                 onChange={(e) => handleFilterChange("dateFrom", e.target.value)}
                 className="min-w-0 flex-1 sm:w-auto sm:flex-none"
@@ -169,30 +149,17 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               <span className="text-muted-foreground">-</span>
               <Input
                 type="date"
+                aria-label="Hasta"
                 value={filters.dateTo}
                 onChange={(e) => handleFilterChange("dateTo", e.target.value)}
                 className="min-w-0 flex-1 sm:w-auto sm:flex-none"
               />
             </div>
           )}
-        </div>
-
-        {/* Active Filter Tag */}
-        {filters.filterType !== "all" && activeLabel && (
-          <div className="flex items-center ml-auto md:ml-0">
-            <Badge variant="secondary" className="flex items-center gap-1 px-3 py-1.5 text-sm font-normal bg-primary/10 text-primary border-primary/25">
-              {activeLabel}
-              <button
-                onClick={clearFilters}
-                className="ml-1 hover:bg-primary/20 rounded-full p-0.5 transition-colors"
-              >
-                <X className="h-3 w-3" />
-                <span className="sr-only">Eliminar filtro</span>
-              </button>
-            </Badge>
-          </div>
-        )}
-      </div>
+          {filters.filterType === "year-month" && <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
+            <Button type="button" variant="outline" size="icon" aria-label="Mes anterior" disabled={isFirst} onClick={() => step(-1)}><ChevronLeft aria-hidden="true" /></Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Mes siguiente" disabled={isLatest} onClick={() => step(1)}><ChevronRight aria-hidden="true" /></Button>
+          </div>}
     </div>
   )
 }

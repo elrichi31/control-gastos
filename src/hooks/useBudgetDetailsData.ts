@@ -150,7 +150,7 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
       await addExpenseMutation.mutateAsync(expenseData)
       await refreshData()
       resetForm()
-      toast.success("Gasto agregado correctamente")
+      toast.success("Gasto previsto agregado")
       return true
     } catch (e: any) {
       toast.error(e.message || "Error al agregar el gasto")
@@ -178,7 +178,7 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
       await refreshData()
       resetForm()
       setEditingExpense(null)
-      toast.success("Gasto editado correctamente")
+      toast.success("Gasto previsto actualizado")
       return true
     } catch (e: any) {
       toast.error(e.message || "Error al editar el gasto")
@@ -193,7 +193,7 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
       await deleteExpenseMutation.mutateAsync(expenseToDelete.id)
       await refreshData()
       setExpenseToDelete(null)
-      toast.success("Gasto eliminado correctamente")
+      toast.success("Gasto previsto eliminado")
       return true
     } catch (e: any) {
       toast.error(e.message || "Error al eliminar el gasto")

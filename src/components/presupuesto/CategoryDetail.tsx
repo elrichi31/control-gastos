@@ -1,11 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { ActionMenu } from "@/components/ui/action-menu"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ExpenseTags } from "@/components/gastos/ExpenseTags"
 import { categoryIcon, categoryTile, categoryTone, paymentIcon } from "@/lib/expense-icons"
 import { formatMoney } from "@/lib/utils"
@@ -26,12 +26,13 @@ function RowMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void;
   return <ActionMenu vertical label={`Acciones de ${name}`} items={[{ label: "Editar", icon: Pencil, onSelect: onEdit }, { label: "Eliminar", icon: Trash2, onSelect: onDelete, destructive: true }]} />
 }
 
-/** Partidas de la categoría elegida: buscar, agregar, editar y eliminar. */
-export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago, onAddExpenseClick, onEditExpense, onDeleteExpense, onDeleteCategory }: {
+/** Lo que se planea gastar en la categoría: su suma es el presupuesto. Los gastos reales están en el detalle. */
+export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago, expensesLink, onAddExpenseClick, onEditExpense, onDeleteExpense, onDeleteCategory }: {
   categoria: PresupuestoCategoriaDetalle
   presupuestado: number
   gastado: number
   metodosPago: readonly { id: number; nombre: string }[]
+  expensesLink: string
   onAddExpenseClick: () => void
   onEditExpense: (expense: MovimientoPresupuesto, categoryId: number) => void
   onDeleteExpense: (expense: MovimientoPresupuesto) => void
@@ -46,69 +47,52 @@ export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago,
   const paymentName = (id: number) => metodosPago.find(method => method.id === id)?.nombre ?? "Sin método"
 
   return (
-    <section aria-label={`Gastos de ${name}`} className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+    <section aria-label={`Presupuesto de ${name}`} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card xl:max-h-[calc(100dvh-6rem)]">
+      <div className="space-y-4 p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${categoryTile(name)}`}><Icon className={`size-5 ${categoryTone(name)}`} /></span>
-          <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold">Gastos de {name}</h3>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-muted-foreground">{movimientos.length} {movimientos.length === 1 ? "gasto" : "gastos"}</span>
-              <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 tabular-nums text-muted-foreground">{formatMoney(gastado)} de {formatMoney(presupuestado)}</span>
-              {presupuestado > 0 && <span className={`rounded-md px-2 py-0.5 tabular-nums ${left < 0 ? "bg-chart-5/10 text-chart-5" : "bg-chart-2/10 text-chart-2"}`}>{left < 0 ? `${formatMoney(-left)} de más` : `${formatMoney(left)} disponible`}</span>}
-            </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold">{name}</h3>
+            <p className="text-xs tabular-nums text-muted-foreground">Gastado {formatMoney(gastado)} de {formatMoney(presupuestado)}{presupuestado > 0 && <> · <span className={left < 0 ? "text-chart-5" : "text-chart-2"}>{left < 0 ? `${formatMoney(-left)} de más` : `${formatMoney(left)} disponible`}</span></>}</p>
           </div>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Buscar gasto" placeholder="Buscar gasto" value={query} onChange={event => setQuery(event.target.value)} className="pl-9" />
-          </div>
-          <Button size="form" type="button" onClick={onAddExpenseClick}><Plus aria-hidden="true" className="size-4" />Agregar gasto</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" className="flex-1" onClick={onAddExpenseClick}><Plus aria-hidden="true" className="size-4" />Agregar previsto</Button>
+          <Button asChild size="sm" variant="outline" className="flex-1"><Link href={expensesLink}>Ver gastos reales</Link></Button>
         </div>
+        {movimientos.length > 5 && <div className="relative">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Buscar gasto previsto" placeholder="Buscar" value={query} onChange={event => setQuery(event.target.value)} className="pl-9" />
+        </div>}
       </div>
 
       {movimientos.length === 0 ? (
-        <div className="border-t border-border px-5 py-10 text-center">
-          <p className="text-sm text-muted-foreground">Aún no hay gastos en esta categoría.</p>
+        <div className="border-t border-border px-5 py-8 text-center">
+          <p className="text-sm text-muted-foreground">Aún no planeaste gastos en esta categoría. Lo que agregues aquí será su presupuesto.</p>
           <Button type="button" variant="ghost" size="sm" className="mt-2 text-destructive" onClick={() => onDeleteCategory(categoria.categoria_id)}>Quitar categoría</Button>
         </div>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="pl-5">Descripción</TableHead><TableHead>Fecha</TableHead><TableHead>Método de pago</TableHead><TableHead className="text-right">Monto</TableHead><TableHead className="w-14 pr-4"><span className="sr-only">Acciones</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shown.length === 0 && <TableRow className="hover:bg-transparent"><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">Ningún gasto coincide con “{query}”.</TableCell></TableRow>}
+        <>
+          <p className="border-t border-border px-4 pb-1 pt-3 text-xs font-medium text-muted-foreground sm:px-5">Gastos previstos</p>
+          <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+            {shown.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted-foreground">Ningún gasto previsto coincide con “{query}”.</li>}
             {shown.map(item => {
               const date = describeDate(item.fecha)
               const PaymentIcon = paymentIcon(paymentName(item.metodo_pago_id))
               return (
-                <TableRow key={item.id}>
-                  <TableCell className="py-3 pl-5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg ${categoryTile(name)}`}><Icon className={`size-4 ${categoryTone(name)}`} /></span>
-                      <div className="min-w-0"><p className="truncate text-sm font-medium">{item.descripcion}</p><ExpenseTags tags={item.tags} className="mt-0.5" /></div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 text-[13px]"><p className="tabular-nums">{date.label}</p><p className="text-xs text-muted-foreground">{date.relative}</p></TableCell>
-                  <TableCell className="py-3 text-[13px] text-muted-foreground"><span className="inline-flex items-center gap-2"><PaymentIcon aria-hidden="true" className="size-4" />{paymentName(item.metodo_pago_id)}</span></TableCell>
-                  <TableCell className="py-3 text-right"><p className="text-sm font-semibold tabular-nums">{formatMoney(item.monto)}</p>{presupuestado > 0 && <p className="text-xs text-muted-foreground tabular-nums">{Math.round(item.monto / presupuestado * 100)}% del total</p>}</TableCell>
-                  <TableCell className="py-3 pr-4 text-right"><RowMenu name={item.descripcion} onEdit={() => onEditExpense(item, categoria.id)} onDelete={() => onDeleteExpense(item)} /></TableCell>
-                </TableRow>
+                <li key={item.id} className="flex items-center gap-2 py-2.5 pl-4 pr-2 sm:pl-5">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-sm font-medium">{item.descripcion}</p>
+                    <ExpenseTags tags={item.tags} className="mt-0.5" />
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><span className="tabular-nums" title={date.relative}>{date.label}</span><span className="inline-flex items-center gap-1"><PaymentIcon aria-hidden="true" className="size-3.5" />{paymentName(item.metodo_pago_id)}</span></p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(item.monto)}</p>
+                  <RowMenu name={item.descripcion} onEdit={() => onEditExpense(item, categoria.id)} onDelete={() => onDeleteExpense(item)} />
+                </li>
               )
             })}
-          </TableBody>
-        </Table>
-      )}
-
-      {movimientos.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">
-          <span>Mostrando {shown.length} de {movimientos.length} gastos</span>
-          {presupuestado > 0 && <span>{left < 0 ? "Te pasaste por " : "Te quedan "}<span className={`font-semibold tabular-nums ${left < 0 ? "text-chart-5" : "text-chart-2"}`}>{formatMoney(Math.abs(left))}</span> en esta categoría</span>}
-        </div>
+          </ul>
+        </>
       )}
     </section>
   )

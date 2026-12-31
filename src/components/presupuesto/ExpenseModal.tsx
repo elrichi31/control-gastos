@@ -41,7 +41,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editingExpense ? "Editar gasto" : "Nuevo gasto"}</DialogTitle>
+          <DialogTitle>{editingExpense ? "Editar gasto previsto" : "Nuevo gasto previsto"}</DialogTitle>
         </DialogHeader>
         <form className="space-y-4" onSubmit={editingExpense ? handleUpdateExpense : handleAddExpense}>
           <div className="grid grid-cols-1 gap-4">
@@ -69,7 +69,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
               />
             </div>
             <div>
-              <Label htmlFor="budget-date">Fecha de pago</Label>
+              <Label htmlFor="budget-date">Fecha prevista</Label>
               <Input
                 id="budget-date"
                 type="date"
@@ -101,7 +101,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
           <ExpenseTagsField value={formData.tags || ""} onChange={tags => setFormData({ ...formData, tags })} />
           <div className="flex gap-2 pt-4">
             <Button size="form" type="submit" className="flex-1">
-              {editingExpense ? "Guardar cambios" : "Agregar gasto"}
+              {editingExpense ? "Guardar cambios" : "Agregar previsto"}
             </Button>
             <Button
               type="button"

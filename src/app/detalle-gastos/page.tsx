@@ -1,8 +1,6 @@
 "use client"
 
-import { NewExpenseButton } from '@/components/gastos/ExpenseDialogProvider'
 import { useSession } from 'next-auth/react'
-import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from "@/components/ui/card"
 import { PageShell, PageHeader } from "@/components/ui/page-layout"
@@ -35,6 +33,7 @@ export default function DetalleGastosPage() {
     showAdvancedFilters,
     activeFiltersCount,
     handleFilterChange,
+    toggleSort,
     clearFilters,
     setShowAdvancedFilters
   } = useExpenseFilters(gastos, session?.user?.id)
@@ -82,10 +81,7 @@ export default function DetalleGastosPage() {
       <PageHeader
         title="Detalle de gastos"
         description="Análisis detallado y filtrado de todos tus gastos."
-        actions={<>
-          <NewExpenseButton size="sm" className="max-sm:hidden"><Plus aria-hidden="true" className="h-4 w-4 mr-2" />Agregar gasto</NewExpenseButton>
-          <ExportarDatos gastos={filteredGastos} gastosOriginal={gastos} />
-        </>}
+        actions={<ExportarDatos gastos={filteredGastos} gastosOriginal={gastos} />}
       />
 
       <div className="space-y-4 lg:fill-y">
@@ -117,6 +113,7 @@ export default function DetalleGastosPage() {
           formatDate={formatDate}
           onDeleteGasto={handleDeleteGasto}
           groupBy={filters.groupBy}
+          sort={{ by: filters.sortBy, order: filters.sortOrder, onSort: toggleSort }}
         />
       </div>
     </PageShell>

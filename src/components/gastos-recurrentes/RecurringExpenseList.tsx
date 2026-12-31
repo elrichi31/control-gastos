@@ -244,7 +244,7 @@ export function RecurringExpenseList() {
             Los gastos recurrentes se registran solos cada semana o cada mes.
           </p>
             <NewExpenseButton kind="recurrente" size="sm">
-              <Plus className="w-4 h-4 mr-1.5" />
+              <Plus className="w-4 h-4" />
               Crear gasto recurrente
             </NewExpenseButton>
         </CardContent>
@@ -282,10 +282,11 @@ export function RecurringExpenseList() {
           </div>
         ))}
       </dl>
-      <Card className="overflow-hidden lg:fill-y">
+      {/* Ocupa lo que miden sus filas y, si no caben, scrollea por dentro. */}
+      <Card className="overflow-hidden lg:flex lg:min-h-0 lg:flex-col">
         {emailError && <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground"><span className="min-w-0 flex-1">Estado por correo no disponible: {emailError}</span><Button variant="ghost" size="sm" onClick={() => void loadEmailStatuses()}>Reintentar</Button></div>}
         {/* Tabla para desktop */}
-        <div className="hidden md:block lg:fill-y">
+        <div className="hidden md:block lg:flex lg:min-h-0 lg:flex-col">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -338,8 +339,7 @@ export function RecurringExpenseList() {
                     </div>
                   </TableCell>
                   <TableCell className="py-2.5 pr-5">
-                    {/* Acciones discretas: aparecen al pasar el mouse por la fila */}
-                    <div className="flex items-center justify-end gap-0.5 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 transition-opacity">
+                    <div className="flex items-center justify-end gap-0.5">
                       {canSkip(expense) && (
                         <Button size="icon-sm" variant="ghost"
                           type="button"
