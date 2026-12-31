@@ -39,6 +39,8 @@ export function FiltrosGastos({
   if (filters.dateRange !== 'current-month') chips.push({key:'dateRange', label:filters.dateRange === 'all-time' ? 'Todo el tiempo' : filters.dateRange === 'year' ? `Año: ${filters.year || new Date().getFullYear()}` : filters.dateFrom && filters.dateFrom === filters.dateTo ? `Día: ${formatDate(filters.dateFrom)}` : `Rango: ${filters.dateFrom ? formatDate(filters.dateFrom) : 'inicio'} → ${filters.dateTo ? formatDate(filters.dateTo) : 'sin límite'}`, reset:'current-month'})
   if (filters.minAmount) chips.push({key:'minAmount', label:`Desde $${filters.minAmount}`, reset:''})
   if (filters.maxAmount) chips.push({key:'maxAmount', label:`Hasta $${filters.maxAmount}`, reset:''})
+  // En el teléfono solo queda a la vista el período; lo ya elegido se ve igual en las etiquetas de abajo.
+  const secondary = showAdvancedFilters ? '' : 'max-sm:hidden'
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -61,11 +63,11 @@ export function FiltrosGastos({
           <FilterPill id="filter-year" label="Año" value={filters.year || String(new Date().getFullYear())} onChange={(v) => onFilterChange("year", v)}
             options={Array.from({ length: 5 }, (_, i) => { const y = String(new Date().getFullYear() - i); return [y, y] as [string, string] })} />
         )}
-        <FilterPill id="filter-category" label="Categoría" value={filters.category || "all"} onChange={(v) => onFilterChange("category", v === "all" ? "" : v)}
+        <FilterPill id="filter-category" className={secondary} label="Categoría" value={filters.category || "all"} onChange={(v) => onFilterChange("category", v === "all" ? "" : v)}
           options={[['all', 'Todas'], ...categories.map(c => [String(c.id), c.nombre] as [string, string])]} />
-        <FilterPill id="filter-paymentMethod" label="Pago" value={filters.paymentMethod || "all"} onChange={(v) => onFilterChange("paymentMethod", v === "all" ? "" : v)}
+        <FilterPill id="filter-paymentMethod" className={secondary} label="Pago" value={filters.paymentMethod || "all"} onChange={(v) => onFilterChange("paymentMethod", v === "all" ? "" : v)}
           options={[['all', 'Todos'], ...paymentMethods.map(m => [String(m.id), m.nombre] as [string, string])]} />
-        <FilterPill id="filter-origin" label="Origen" value={filters.origin || "all"} onChange={(v) => onFilterChange("origin", v === "all" ? "" : v)}
+        <FilterPill id="filter-origin" className={secondary} label="Origen" value={filters.origin || "all"} onChange={(v) => onFilterChange("origin", v === "all" ? "" : v)}
           options={[['all', 'Todos'], ['manual', 'Manual'], ['email', 'Del correo']]} />
 
         <Button
@@ -110,8 +112,8 @@ export function FiltrosGastos({
       )}
 
       {(chips.length > 0 || filters.dateRange === 'current-month') && (
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtros aplicados">
-          {filters.dateRange === 'current-month' && <Badge variant="outline" className="font-normal">Mes actual</Badge>}
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtros aplicados">
+          {filters.dateRange === 'current-month' && <Badge variant="outline" className="font-normal max-sm:hidden">Mes actual</Badge>}
           {chips.map(chip => <Button key={chip.key} type="button" variant="outline" size="sm" className="h-8 max-w-full gap-1.5 rounded-md px-2 text-xs font-normal sm:h-7" title={chip.label} aria-label={`Quitar filtro: ${chip.label}`} onClick={() => onFilterChange(chip.key, chip.reset)}><span className="truncate">{chip.label}</span><X aria-hidden="true" className="!size-3 shrink-0" /></Button>)}
         </div>
       )}
@@ -120,15 +122,16 @@ export function FiltrosGastos({
 }
 
 /** "Etiqueta | Valor ▾": un solo control con el nombre del filtro pegado a su valor. */
-function FilterPill({ id, label, value, onChange, options }: {
+function FilterPill({ id, label, value, onChange, options, className = '' }: {
   id: string
   label: string
   value: string
   onChange: (value: string) => void
   options: [string, string][]
+  className?: string
 }) {
   return (
-    <div className="flex h-10 min-w-0 items-center rounded-lg transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 hover:border-muted-foreground/50 sm:h-9 border border-input bg-card shadow-xs">
+    <div className={`flex h-10 min-w-0 items-center rounded-lg transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 hover:border-muted-foreground/50 sm:h-9 border border-input bg-card shadow-xs ${className}`}>
       <label htmlFor={id} className="shrink-0 border-r border-input px-2.5 text-xs text-muted-foreground">{label}</label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id} className="h-full min-w-0 flex-1 gap-1.5 border-0 bg-transparent px-2.5 text-xs font-semibold shadow-none focus:ring-0 sm:h-full sm:w-auto md:text-xs">

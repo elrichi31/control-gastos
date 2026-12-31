@@ -30,5 +30,5 @@ export function ExpenseDialogHost() {
   }, [request, pathname, closeExpense])
 
   if (!request || request.pathname !== pathname) return null
-  return <NewExpenseDialog initialKind={request.kind} onClose={closeExpense} restoreFocus={restoreFocus} />
+  return <NewExpenseDialog initialKind={request.kind} repeat={request.repeat} onClose={closeExpense} restoreFocus={restoreFocus} />
 }

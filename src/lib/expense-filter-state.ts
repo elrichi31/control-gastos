@@ -68,20 +68,24 @@ export function writeExpenseFilters(storage: Pick<Storage, 'setItem'>, userId: s
   try { storage.setItem(storageKey(userId), JSON.stringify({ version: 1, filters: normalizeExpenseFilters(filters) })) } catch { /* Storage is optional; in-memory filters still work. */ }
 }
 
+/** Avisa al detalle, ya abierto, de que la dirección trae filtros nuevos. */
+export const EXPENSE_FILTERS_EVENT = 'bethaspend:expense-filters'
+
 /** Enlace al detalle ya filtrado: un rango, el mes en curso o, sin nada de eso, todo el historial. */
-export function expensesHref({ from, to, category, currentMonth }: { from?: string; to?: string; category?: number; currentMonth?: boolean }) {
+export function expensesHref({ from, to, category, currentMonth, search }: { from?: string; to?: string; category?: number; currentMonth?: boolean; search?: string }) {
   const params = new URLSearchParams()
   if (from) params.set('desde', from)
   if (to) params.set('hasta', to)
   if (category) params.set('categoria', String(category))
+  if (search) params.set('buscar', search)
   if (!from && !to) params.set('periodo', currentMonth ? 'mes' : 'todo')
   return `/detalle-gastos?${params}`
 }
 
 /** null si la dirección no pide ningún filtro. Reemplaza a los guardados en vez de mezclarse con ellos. */
 export function filtersFromQuery(params: URLSearchParams): FilterOptions | null {
-  const from = params.get('desde'), to = params.get('hasta'), category = params.get('categoria')
+  const from = params.get('desde'), to = params.get('hasta'), category = params.get('categoria'), search = params.get('buscar')
   const all = params.get('periodo') === 'todo'
-  if (!from && !to && !category && !all) return null
-  return normalizeExpenseFilters({ dateFrom: from, dateTo: to, category, dateRange: from || to ? 'custom' : all ? 'all-time' : 'current-month' })
+  if (!from && !to && !category && !search && !all) return null
+  return normalizeExpenseFilters({ dateFrom: from, dateTo: to, category, search, dateRange: from || to ? 'custom' : all ? 'all-time' : 'current-month' })
 }

@@ -3,11 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { NewExpenseButton } from "@/components/gastos/ExpenseDialogProvider"
-import { Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Plus, Search } from "lucide-react"
 import { BethaLogo } from "@/components/brand/BethaLogo"
 import { navSections } from "@/components/layout/Sidebar"
 
-export function TopBar() {
+export function TopBar({ onSearch }: { onSearch?: () => void } = {}) {
   const pathname = usePathname()
   const isCurrent = (href: string) => pathname === href || pathname?.startsWith(href + "/")
   const section = navSections.find(s => s.items.some(i => isCurrent(i.href)))
@@ -27,7 +28,13 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <NewExpenseButton id="new-expense-trigger" size="sm" className="shrink-0 gap-1.5 max-lg:hidden">
+        {onSearch && <>
+          <button type="button" onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" className="flex h-9 w-56 items-center gap-2 rounded-lg border border-input bg-card px-3 text-[13px] text-muted-foreground shadow-xs transition-colors hover:border-muted-foreground/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:hidden">
+            <Search aria-hidden="true" className="size-4" />Buscar<kbd aria-hidden="true" className="ml-auto rounded border bg-muted px-1.5 font-sans text-[11px]">Ctrl K</kbd>
+          </button>
+          <Button type="button" variant="ghost" size="icon" onClick={onSearch} aria-label="Buscar" aria-haspopup="dialog" className="lg:hidden"><Search aria-hidden="true" /></Button>
+        </>}
+        <NewExpenseButton id="new-expense-trigger" title="Nuevo gasto (N)" aria-keyshortcuts="N" size="sm" className="shrink-0 gap-1.5 max-lg:hidden">
           <Plus className="size-4" aria-hidden="true" />
           Nuevo gasto
         </NewExpenseButton>

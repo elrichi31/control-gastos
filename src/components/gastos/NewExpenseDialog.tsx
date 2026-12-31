@@ -7,13 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { ExpenseForm } from "./ExpenseForm"
+import type { Gasto } from "@/types"
 import type { ExpenseKind } from "./ExpenseDialogProvider"
 
 const RecurringExpenseForm = dynamic(() => import("@/components/gastos-recurrentes/RecurringExpenseForm").then(module => module.RecurringExpenseForm), {
   loading: () => <p role="status">Cargando formulario…</p>,
 })
 
-export function NewExpenseDialog({ initialKind, onClose, restoreFocus }: { initialKind: ExpenseKind; onClose: () => void; restoreFocus: () => void }) {
+export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }: { initialKind: ExpenseKind; repeat?: Gasto; onClose: () => void; restoreFocus: () => void }) {
   const [tab, setTab] = useState(initialKind)
   const [busy, setBusy] = useState(false)
   const { gastos, refreshExpenses } = useGastosFiltrados()
@@ -22,7 +23,7 @@ export function NewExpenseDialog({ initialKind, onClose, restoreFocus }: { initi
     <DialogContent
       data-expense-entry-dialog=""
       closeButtonDisabled={busy}
-      className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0"
+      className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg sm:max-w-xl flex-col gap-0 overflow-hidden p-0"
       onPointerDownOutside={event => event.preventDefault()}
       onEscapeKeyDown={event => { if (busy) event.preventDefault() }}
       onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
@@ -36,13 +37,13 @@ export function NewExpenseDialog({ initialKind, onClose, restoreFocus }: { initi
       </DialogHeader>
       <Tabs value={tab} onValueChange={value => { if (!busy) setTab(value as ExpenseKind) }} className="flex min-h-0 flex-1 flex-col">
         <div className="shrink-0 px-5 pb-3 sm:px-7">
-          <TabsList aria-label="Tipo de gasto" className="h-auto w-full gap-1 p-1">
+          <TabsList aria-label="Tipo de gasto" className="h-auto w-full gap-1 p-1 sm:h-auto">
             <TabsTrigger disabled={busy} value="normal" className="min-h-10 flex-1 gap-2 px-3"><Receipt aria-hidden="true" className="size-4" />Una vez</TabsTrigger>
             <TabsTrigger disabled={busy} value="recurrente" className="min-h-10 flex-1 gap-2 px-3"><Repeat2 aria-hidden="true" className="size-4" />Recurrente</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="normal" className="mt-0 flex min-h-0 flex-1 flex-col border-t data-[state=inactive]:hidden">
-          <ExpenseForm fetchExpenses={refreshExpenses} history={gastos} expenses={gastos} onSuccess={onClose} onCancel={onClose} onSubmittingChange={setBusy} />
+          <ExpenseForm repeat={repeat} fetchExpenses={refreshExpenses} history={gastos} expenses={gastos} onSuccess={onClose} onCancel={onClose} onSubmittingChange={setBusy} />
         </TabsContent>
         <TabsContent value="recurrente" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=inactive]:hidden sm:px-7">
           <RecurringExpenseForm onSuccess={onClose} onSubmittingChange={setBusy} />

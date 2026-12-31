@@ -38,7 +38,7 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
     return { dias, maximo: Math.max(...dias.map(d => d.total), 0) }
   }, [expenses, currentMonth, currentMonthEnd])
 
-  const weekDays = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sa"]
+  const weekDays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 
   /**
    * Mapa de calor en vez de "rojo si hay gastos": la intensidad dice cuánto,
@@ -72,7 +72,7 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
         </div>
 
         <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: getDay(currentMonth) }).map((_, index) => (
+          {Array.from({ length: (getDay(currentMonth) + 6) % 7 }).map((_, index) => (
             <div key={`empty-${index}`} className="aspect-square" />
           ))}
 
