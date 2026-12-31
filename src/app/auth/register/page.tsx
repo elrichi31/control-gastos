@@ -4,10 +4,11 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/auth/PasswordInput'
+import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { ModeToggle } from '@/components/layout/mode-toggle'
-import { Eye, EyeOff } from 'lucide-react'
 import { BethaMark } from '@/components/brand/BethaMark'
 import { BethaLogo } from '@/components/brand/BethaLogo'
 import { registerUser, resendConfirmation } from '@/services/auth'
@@ -20,8 +21,6 @@ export default function RegisterPage() {
     password: '',
     confirmPassword: ''
   })
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -91,7 +90,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-dvh flex">
       <PageTitle customTitle="Crear Cuenta - BethaSpend" />
 
       {/* Left Panel - Decorative */}
@@ -141,7 +140,7 @@ export default function RegisterPage() {
 
         <div className="max-w-md w-full mx-auto mt-16 lg:mt-0">
           <div className="mb-6">
-            <h1 className="text-4xl font-light text-foreground mb-3">
+            <h1 className="mb-2 text-3xl font-semibold tracking-tight text-foreground">
               Crear cuenta
             </h1>
             <p className="text-muted-foreground">
@@ -162,7 +161,6 @@ export default function RegisterPage() {
                   placeholder="Tu nombre"
                   value={formData.firstName}
                   onChange={handleChange}
-                  className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
               </div>
@@ -177,7 +175,6 @@ export default function RegisterPage() {
                   placeholder="Tu apellido"
                   value={formData.lastName}
                   onChange={handleChange}
-                  className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                   required
                 />
               </div>
@@ -195,7 +192,6 @@ export default function RegisterPage() {
                 placeholder="tu@email.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                 required
               />
             </div>
@@ -204,75 +200,49 @@ export default function RegisterPage() {
               <Label htmlFor="password" className="text-foreground">
                 Contraseña
               </Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={128}
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Mínimo 6 caracteres"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="new-password"
+                minLength={6}
+                maxLength={128}
+                placeholder="Mínimo 6 caracteres"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="confirmPassword" className="text-foreground">
                 Confirmar contraseña
               </Label>
-              <div className="relative">
-                <Input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={128}
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Confirma tu contraseña"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                >
-                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="confirmPassword"
+                name="confirmPassword"
+                autoComplete="new-password"
+                minLength={6}
+                maxLength={128}
+                placeholder="Confirma tu contraseña"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                required
+              />
             </div>
 
             {error && (
-              <div role="alert" className="text-red-500 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-                {error}
-              </div>
+              <AuthNotice tone="error">{error}</AuthNotice>
             )}
 
             {success && (
-              <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">
-                {success}
-              </div>
+              <AuthNotice>{success}</AuthNotice>
             )}
 
             {success && needsConfirmation && (
               <div className="text-sm text-center text-muted-foreground">
                 <p>¿No te llegó? Revisa spam o{' '}
                   <button type="button" onClick={handleResend} disabled={isResending} className="text-primary hover:underline disabled:opacity-60">
-                    {isResending ? 'reenviando...' : 'reenvía el correo'}
+                    {isResending ? 'reenviando…' : 'reenvía el correo'}
                   </button>.
                 </p>
                 {resendNotice && <p className="mt-2" role="status">{resendNotice}</p>}
@@ -281,10 +251,10 @@ export default function RegisterPage() {
 
             <Button
               type="submit"
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md font-medium transition-colors"
+              className="w-full"
               disabled={isLoading || Boolean(success)}
             >
-              {isLoading ? 'Creando cuenta...' : 'Crear cuenta'}
+              {isLoading ? 'Creando cuenta…' : 'Crear cuenta'}
             </Button>
           </form>
 

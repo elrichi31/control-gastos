@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/auth/PasswordInput'
+import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { ModeToggle } from '@/components/layout/mode-toggle'
@@ -47,21 +48,20 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const inputClass = 'h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0'
 
   return (
-    <div className="min-h-screen flex flex-col justify-center px-8 bg-card relative">
+    <div className="min-h-dvh flex flex-col justify-center px-8 bg-card relative">
       <PageTitle customTitle="Nueva contraseña - BethaSpend" />
       <div className="absolute top-6 left-6 sm:left-8"><Link href="/"><BethaLogo size={22} /></Link></div>
       <div className="absolute top-6 right-6 sm:right-8"><ModeToggle /></div>
 
       <div className="max-w-md w-full mx-auto">
-        <h1 className="text-4xl font-light text-foreground mb-3">Nueva contraseña</h1>
+        <h1 className="mb-2 text-3xl font-semibold tracking-tight text-foreground">Nueva contraseña</h1>
 
         {token === undefined ? null : token === null ? (
           <>
             <p className="text-muted-foreground mb-6">El enlace no es válido o ya venció. Pide uno nuevo para continuar.</p>
-            <Button asChild className="w-full h-12"><Link href="/auth/forgot-password">Pedir un enlace nuevo</Link></Button>
+            <Button asChild className="w-full"><Link href="/auth/forgot-password">Pedir un enlace nuevo</Link></Button>
           </>
         ) : (
           <>
@@ -69,22 +69,22 @@ export default function ResetPasswordPage() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-foreground">Contraseña nueva</Label>
-                <Input id="password" type="password" autoComplete="new-password" minLength={6} maxLength={128} required
+                <PasswordInput id="password" autoComplete="new-password" minLength={6} maxLength={128} required
                   placeholder="Mínimo 6 caracteres" value={password}
-                  onChange={e => { setPassword(e.target.value); if (error) setError('') }} className={inputClass} />
+                  onChange={e => { setPassword(e.target.value); if (error) setError('') }} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm" className="text-foreground">Confirmar contraseña</Label>
-                <Input id="confirm" type="password" autoComplete="new-password" minLength={6} maxLength={128} required
+                <PasswordInput id="confirm" autoComplete="new-password" minLength={6} maxLength={128} required
                   placeholder="Repite la contraseña" value={confirm}
-                  onChange={e => { setConfirm(e.target.value); if (error) setError('') }} className={inputClass} />
+                  onChange={e => { setConfirm(e.target.value); if (error) setError('') }} />
               </div>
 
-              {error && <div role="alert" className="text-red-500 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">{error}</div>}
-              {success && <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">{success}</div>}
+              {error && <AuthNotice tone="error">{error}</AuthNotice>}
+              {success && <AuthNotice>{success}</AuthNotice>}
 
-              <Button type="submit" disabled={isLoading || Boolean(success)} className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md font-medium transition-colors">
-                {isLoading ? 'Guardando...' : 'Cambiar contraseña'}
+              <Button type="submit" disabled={isLoading || Boolean(success)} className="w-full">
+                {isLoading ? 'Guardando…' : 'Cambiar contraseña'}
               </Button>
             </form>
           </>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from './PasswordInput'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { resetPassword } from '@/services/auth'
@@ -49,12 +49,12 @@ export function ResetPasswordDialog({ open, accessToken, email, onClose, onDone 
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="new-password">Contraseña nueva</Label>
-              <Input id="new-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} required
+              <PasswordInput id="new-password" autoComplete="new-password" minLength={6} maxLength={128} required
                 placeholder="Mínimo 6 caracteres" value={password} onChange={e => { setPassword(e.target.value); if (error) setError('') }} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirmar contraseña</Label>
-              <Input id="confirm-password" type="password" autoComplete="new-password" minLength={6} maxLength={128} required
+              <PasswordInput id="confirm-password" autoComplete="new-password" minLength={6} maxLength={128} required
                 placeholder="Repite la contraseña" value={confirm} onChange={e => { setConfirm(e.target.value); if (error) setError('') }} />
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

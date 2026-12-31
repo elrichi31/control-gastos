@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Download, FileText, Table, BarChart3 } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Download } from 'lucide-react'
 import { formatMoney } from '@/lib/utils'
+import { toast } from 'sonner'
 import { Gasto } from '@/hooks/useGastosFiltrados'
 
 interface ExportarDatosProps {
@@ -18,6 +18,7 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
   const [alcance, setAlcance] = useState<'filtrados' | 'todos'>('filtrados')
   const [isOpen, setIsOpen] = useState(false)
 
+  const resumen = (datos: Gasto[]) => `${datos.length} ${datos.length === 1 ? 'gasto' : 'gastos'} · ${formatMoney(datos.reduce((sum, g) => sum + g.monto, 0))}`
 
   const exportarCSV = (datos: Gasto[]) => {
     const headers = ['Fecha', 'Descripción', 'Monto', 'Categoría', 'Método de Pago']
@@ -37,7 +38,8 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
 
     const csvContent = [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')
     
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    // La marca BOM hace que Excel lea bien las tildes y la ñ.
+    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' })
     const link = document.createElement('a')
     const url = URL.createObjectURL(blob)
     link.setAttribute('href', url)
@@ -46,6 +48,7 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   const exportarJSON = (datos: Gasto[]) => {
@@ -72,6 +75,7 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   const handleExportar = () => {
@@ -84,6 +88,7 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
     }
     
     setIsOpen(false)
+    toast.success(`Descargaste ${datosAExportar.length} ${datosAExportar.length === 1 ? 'gasto' : 'gastos'}`)
   }
 
   const gastosAExportar = alcance === 'filtrados' ? gastos : gastosOriginal
@@ -98,96 +103,51 @@ export function ExportarDatos({ gastos, gastosOriginal }: ExportarDatosProps) {
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-foreground">
-            <Download className="w-5 h-5" />
-            Exportar Datos
-          </DialogTitle>
+          <DialogTitle>Exportar gastos</DialogTitle>
+          <DialogDescription>Incluye fecha, descripción, monto, categoría y método de pago.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Seleccionar alcance */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              ¿Qué datos exportar?
-            </label>
-            <Select value={alcance} onValueChange={(value: 'filtrados' | 'todos') => setAlcance(value)}>
-              <SelectTrigger className="bg-card border-border">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="filtrados">
-                  <div className="flex items-center gap-2">
-                    <Table className="w-4 h-4" />
-                    Solo gastos filtrados ({gastos.length} gastos)
-                  </div>
-                </SelectItem>
-                <SelectItem value="todos">
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4" />
-                    Todos los gastos ({gastosOriginal.length} gastos)
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Seleccionar formato */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Formato de exportación
-            </label>
-            <Select value={formato} onValueChange={(value: 'csv' | 'json') => setFormato(value)}>
-              <SelectTrigger className="bg-card border-border">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="csv">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    CSV (Excel compatible)
-                  </div>
-                </SelectItem>
-                <SelectItem value="json">
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4" />
-                    JSON (Datos estructurados)
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Vista previa de datos */}
-          <div className="bg-muted p-4 rounded-lg">
-            <h4 className="font-medium text-foreground mb-2">Vista previa</h4>
-            <div className="space-y-1 text-sm text-muted-foreground">
-              <p>• Cantidad: {gastosAExportar.length} gastos</p>
-              <p>• Total: {formatMoney(gastosAExportar.reduce((sum, g) => sum + g.monto, 0))}</p>
-              <p>• Formato: {formato.toUpperCase()}</p>
-              <p>• Campos: Fecha, Descripción, Monto, Categoría, Método de Pago</p>
-            </div>
-          </div>
-
-          {/* Botones */}
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              onClick={() => setIsOpen(false)}
-              className="flex-1 bg-card border-border hover:bg-muted"
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleExportar}
-              className="flex-1"
-              disabled={gastosAExportar.length === 0}
-            >
-              <Download className="w-4 h-4" />
-              Exportar
-            </Button>
+        <div className="space-y-5">
+          <OptionGroup legend="Qué gastos" name="alcance" value={alcance} onChange={setAlcance} options={[
+            { value: 'filtrados', label: 'Los que ves ahora', hint: resumen(gastos) },
+            { value: 'todos', label: 'Todo tu historial', hint: resumen(gastosOriginal) },
+          ]} />
+          <OptionGroup legend="Formato" name="formato" value={formato} onChange={setFormato} options={[
+            { value: 'csv', label: 'Excel (CSV)', hint: 'Para hojas de cálculo' },
+            { value: 'json', label: 'JSON', hint: 'Para otros programas' },
+          ]} />
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button size="form" variant="outline" className="sm:flex-1" onClick={() => setIsOpen(false)}>Cancelar</Button>
+            <Button size="form" className="sm:flex-1" onClick={handleExportar} disabled={gastosAExportar.length === 0}><Download aria-hidden="true" />Exportar</Button>
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Opciones excluyentes a la vista, con el detalle de cada una. */
+function OptionGroup<T extends string>({ legend, name, value, onChange, options }: {
+  legend: string
+  name: string
+  value: T
+  onChange: (value: T) => void
+  options: { value: T; label: string; hint: string }[]
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map(option => (
+          <label key={option.value} className={`flex min-h-14 cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring ${value === option.value ? 'border-primary bg-primary/10' : 'border-input hover:bg-accent'}`}>
+            <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-hidden" />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">{option.label}</span>
+              <span className="block text-xs text-muted-foreground tabular-nums">{option.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
