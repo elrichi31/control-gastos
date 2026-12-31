@@ -11,7 +11,7 @@ import type { Gasto } from "@/types"
 import type { ExpenseKind } from "./ExpenseDialogProvider"
 
 const RecurringExpenseForm = dynamic(() => import("@/components/gastos-recurrentes/RecurringExpenseForm").then(module => module.RecurringExpenseForm), {
-  loading: () => <p role="status">Cargando formulario…</p>,
+  loading: () => <p role="status" className="px-5 py-6 text-sm text-muted-foreground sm:px-7">Cargando formulario…</p>,
 })
 
 export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }: { initialKind: ExpenseKind; repeat?: Gasto; onClose: () => void; restoreFocus: () => void }) {
@@ -45,8 +45,8 @@ export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }:
         <TabsContent value="normal" className="mt-0 flex min-h-0 flex-1 flex-col border-t data-[state=inactive]:hidden">
           <ExpenseForm repeat={repeat} fetchExpenses={refreshExpenses} history={gastos} expenses={gastos} onSuccess={onClose} onCancel={onClose} onSubmittingChange={setBusy} />
         </TabsContent>
-        <TabsContent value="recurrente" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=inactive]:hidden sm:px-7">
-          <RecurringExpenseForm onSuccess={onClose} onSubmittingChange={setBusy} />
+        <TabsContent value="recurrente" className="mt-0 flex min-h-0 flex-1 flex-col border-t data-[state=inactive]:hidden">
+          <RecurringExpenseForm onSuccess={onClose} onCancel={onClose} onSubmittingChange={setBusy} />
         </TabsContent>
       </Tabs>
     </DialogContent>

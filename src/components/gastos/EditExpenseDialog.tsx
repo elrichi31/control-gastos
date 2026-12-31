@@ -1,22 +1,24 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { LoaderCircle } from "lucide-react"
+import { ChevronDown, LoaderCircle, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ChipGroup, DateShortcuts, FieldLabel } from "@/components/gastos/ExpenseFields"
 import { ExpenseTagsField } from "@/components/gastos/ExpenseTags"
 import { ForeignTaxField } from "@/components/gastos/ForeignTaxField"
 import { FOREIGN_EXPENSE_TAG, computeForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from "@/lib/foreign-tax"
 import { parseExpenseTags } from "@/lib/expense-tags"
 import { updateExpense } from "@/services/expenses"
 import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
+import { useUndoableDelete } from "@/hooks/useUndoableDelete"
 import { useRemoteMutation } from "@/hooks/useRemoteData"
 import { isOffline } from "@/hooks/useOnline"
 import { queryKeys } from "@/lib/query/client"
+import { categoryIcon, categoryTone, paymentIcon } from "@/lib/expense-icons"
+import { formatMoney } from "@/lib/utils"
 import type { Gasto } from "@/hooks/useGastosFiltrados"
 
 type Props = { expense: Gasto; open: boolean; onOpenChange: (open: boolean) => void; onSaved: () => void | Promise<void> }
@@ -45,7 +47,9 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
   const paymentMethods = catalogs.data?.paymentMethods ?? []
   const optionsError = Boolean(catalogs.error)
   const update = useRemoteMutation(({ id, data }: { id: number; data: Parameters<typeof updateExpense>[1] }) => updateExpense(id, data), [queryKeys.expenses, queryKeys.monthPlan, queryKeys.budgets, queryKeys.forecast])
+  const undoableDelete = useUndoableDelete()
   const formRef = useRef<HTMLFormElement>(null)
+  const extrasOpen = (expense.tags ?? []).length > 0 || hadStoredTax
 
   // Reset the draft every time the dialog opens so a cancelled edit never leaks into the next one.
   useEffect(() => {
@@ -80,6 +84,8 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
     setSubmitError(null)
     const first = Object.keys(newErrors)[0]
     if (first) {
+      const details = formRef.current?.querySelector<HTMLDetailsElement>("details")
+      if (details && (first === "tags" || first === "foreignTax")) details.open = true
       formRef.current?.querySelector<HTMLElement>(`#${first === "tags" ? "expense-tags" : first === "foreignTax" ? "edit-foreign-enabled" : `edit-${first}`}`)?.focus()
       return
     }
@@ -98,61 +104,76 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
     // Cache invalidation is owned by the mutation; the parent remains mounted.
   }
 
+  const remove = () => { onOpenChange(false); undoableDelete(expense) }
   const optionsReady = categories.length > 0 && paymentMethods.length > 0
 
   return (
     <Dialog open={open} onOpenChange={next => { if (!saving) onOpenChange(next) }}>
-      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent
+        closeButtonDisabled={saving}
+        className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        // En el teléfono, enfocar un campo abriría el teclado y taparía el resto de los datos.
+        onOpenAutoFocus={event => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) { event.preventDefault(); (event.currentTarget as HTMLElement).focus() } }}
+      >
+        <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-7">
           <DialogTitle>Editar gasto</DialogTitle>
           <DialogDescription>Los cambios solo afectan a este gasto.</DialogDescription>
         </DialogHeader>
-        <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={saving} className="space-y-4">
-          {optionsError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las categorías y métodos de pago. Cierra y vuelve a intentar.</p>}
-          {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
-          <fieldset disabled={saving} className="space-y-4 min-w-0">
-            <div className="space-y-2">
-              <Label htmlFor="edit-description">Descripción</Label>
-              <Input id="edit-description" value={formData.description} onChange={e => change("description", e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "edit-description-error" : undefined} />
-              {fieldError("description")}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2 min-w-0">
-                <Label htmlFor="edit-amount">{foreignTax.enabled ? "Precio sin impuestos" : "Monto (USD)"}</Label>
-                <div className="relative"><span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input id="edit-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={formData.amount} onChange={e => change("amount", e.target.value)} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "edit-amount-error" : undefined} className="pl-7 tabular-nums" />
+        <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={saving} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <fieldset disabled={saving} className="contents">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:space-y-5 sm:px-7 sm:py-5">
+              {optionsError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las categorías y métodos de pago. Cierra y vuelve a intentar.</p>}
+              {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
+              <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
+                <div className="min-w-0 space-y-2">
+                  <FieldLabel htmlFor="edit-amount">{foreignTax.enabled ? "Precio sin impuestos" : "Monto (USD)"}</FieldLabel>
+                  <div className="relative"><span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                    <Input id="edit-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={formData.amount} onChange={e => change("amount", e.target.value)} onWheel={e => e.currentTarget.blur()} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "edit-amount-error" : undefined} className="pl-7 font-semibold tabular-nums" />
+                  </div>
+                  {fieldError("amount")}
                 </div>
-                {fieldError("amount")}
+                <div className="min-w-0 space-y-2">
+                  <FieldLabel htmlFor="edit-date">Fecha</FieldLabel>
+                  <Input id="edit-date" type="date" value={formData.date} onChange={e => change("date", e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? "edit-date-error" : undefined} className="min-w-0 px-2 text-[13px] dark:[color-scheme:dark]" />
+                  {errors.date ? fieldError("date") : <DateShortcuts value={formData.date} onChange={value => change("date", value)} />}
+                </div>
               </div>
-              <div className="space-y-2 min-w-0">
-                <Label htmlFor="edit-date">Fecha</Label>
-                <Input id="edit-date" type="date" value={formData.date} onChange={e => change("date", e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? "edit-date-error" : undefined} className="min-w-0 dark:[color-scheme:dark]" />
-                {fieldError("date")}
+              <div className="min-w-0 space-y-2">
+                <FieldLabel htmlFor="edit-description">Descripción</FieldLabel>
+                <Input id="edit-description" value={formData.description} onChange={e => change("description", e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "edit-description-error" : undefined} />
+                {fieldError("description")}
               </div>
+              {!optionsReady && !optionsError && <p role="status" className="text-xs text-muted-foreground">Cargando categorías y métodos de pago…</p>}
+              {optionsReady && <>
+                <div className="min-w-0 space-y-2">
+                  <FieldLabel id="edit-category-label">Categoría</FieldLabel>
+                  <ChipGroup id="edit-categoryId" labelledBy="edit-category-label" value={formData.categoryId} onChange={value => change("categoryId", value)} invalid={Boolean(errors.categoryId)} describedBy={errors.categoryId ? "edit-categoryId-error" : undefined}
+                    options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />
+                  {fieldError("categoryId")}
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <FieldLabel id="edit-payment-label">Método de pago</FieldLabel>
+                  <ChipGroup id="edit-paymentMethodId" labelledBy="edit-payment-label" value={formData.paymentMethodId} onChange={value => change("paymentMethodId", value)} invalid={Boolean(errors.paymentMethodId)} describedBy={errors.paymentMethodId ? "edit-paymentMethodId-error" : undefined}
+                    options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />
+                  {fieldError("paymentMethodId")}
+                </div>
+              </>}
+              <details open={extrasOpen} className="group space-y-4">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span>Etiquetas y compra en el exterior <span className="ml-1 font-normal text-muted-foreground">· opcional</span></span>
+                  <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="space-y-4 pt-2">
+                  <ExpenseTagsField value={formData.tags} onChange={value => change("tags", value)} error={errors.tags} />
+                  <ForeignTaxField idPrefix="edit-foreign" notice={legacyForeign && !foreignTax.enabled ? "Este gasto ya incluye impuestos del exterior en su monto. Si lo activas, cambia el monto al precio original para no cobrarlos dos veces." : undefined} base={Number(formData.amount)} value={foreignTax} onChange={value => { setForeignTax(value); setErrors(previous => ({ ...previous, foreignTax: "" })) }} error={errors.foreignTax} />
+                </div>
+              </details>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2 min-w-0">
-                <Label htmlFor="edit-categoryId">Categoría</Label>
-                <Select value={formData.categoryId} disabled={!optionsReady} onValueChange={value => change("categoryId", value)}>
-                  <SelectTrigger id="edit-categoryId" aria-invalid={Boolean(errors.categoryId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
-                  <SelectContent>{categories.map(cat => <SelectItem key={cat.id} value={String(cat.id)}>{cat.nombre}</SelectItem>)}</SelectContent>
-                </Select>
-                {fieldError("categoryId")}
-              </div>
-              <div className="space-y-2 min-w-0">
-                <Label htmlFor="edit-paymentMethodId">Método de pago</Label>
-                <Select value={formData.paymentMethodId} disabled={!optionsReady} onValueChange={value => change("paymentMethodId", value)}>
-                  <SelectTrigger id="edit-paymentMethodId" aria-invalid={Boolean(errors.paymentMethodId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
-                  <SelectContent>{paymentMethods.map(method => <SelectItem key={method.id} value={String(method.id)}>{method.nombre}</SelectItem>)}</SelectContent>
-                </Select>
-                {fieldError("paymentMethodId")}
-              </div>
-            </div>
-            <ForeignTaxField idPrefix="edit-foreign" notice={legacyForeign && !foreignTax.enabled ? "Este gasto ya incluye impuestos del exterior en su monto. Si lo activas, cambia el monto al precio original para no cobrarlos dos veces." : undefined} base={Number(formData.amount)} value={foreignTax} onChange={value => { setForeignTax(value); setErrors(previous => ({ ...previous, foreignTax: "" })) }} error={errors.foreignTax} />
-            <ExpenseTagsField value={formData.tags} onChange={value => change("tags", value)} error={errors.tags} />
-            <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
-              <Button size="form" type="button" variant="outline" className="sm:flex-1" onClick={() => onOpenChange(false)}>Cancelar</Button>
-              <Button size="form" type="submit" disabled={!optionsReady || saving} className="sm:flex-1">{saving ? <><LoaderCircle aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />Guardando…</> : "Guardar cambios"}</Button>
+            <div className="flex shrink-0 items-center gap-2 border-t bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:py-4">
+              <Button size="form" type="button" variant="ghost-destructive" className="-ml-3 px-3" onClick={remove}><Trash2 aria-hidden="true" />Eliminar</Button>
+              {foreignTax.enabled && <p className="hidden min-w-0 text-xs text-muted-foreground sm:block">Total <span className="font-semibold tabular-nums text-foreground">{formatMoney(computeForeignTax(Number(formData.amount), foreignTax).total)}</span></p>}
+              <Button size="form" type="button" variant="outline" className="ml-auto hidden sm:inline-flex" onClick={() => onOpenChange(false)}>Cancelar</Button>
+              <Button size="form" type="submit" disabled={!optionsReady || saving} className="min-w-36 max-sm:ml-auto">{saving ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</> : "Guardar cambios"}</Button>
             </div>
           </fieldset>
         </form>

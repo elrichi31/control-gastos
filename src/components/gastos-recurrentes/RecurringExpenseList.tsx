@@ -24,6 +24,8 @@ import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
 import { queryKeys } from "@/lib/query/client"
 import { useExpensesStore } from "@/hooks/useExpensesStore"
 import { detectSubscriptions, type DetectorExpense, type SubscriptionSuggestion } from "@/lib/subscription-detector"
+import { ActionMenu } from "@/components/ui/action-menu"
+import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
 import { ConfirmModal } from "@/components/ui/confirm-modal"
 import { EditRecurringExpenseModal } from "@/components/gastos-recurrentes/EditRecurringExpenseModal"
 import { fetchRecurringEmailStatus } from '@/services/email-import'
@@ -67,6 +69,8 @@ export function RecurringExpenseList() {
   const skip = useRemoteMutation(skipRecurringCharge, changed)
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [editExpense, setEditExpense] = useState<GastoRecurrente | null>(null)
+  // El interruptor cambia al tocarlo, sin esperar la respuesta del servidor.
+  const [toggling, setToggling] = useState<{ id: number; activo: boolean } | null>(null)
   const [skipTarget, setSkipTarget] = useState<GastoRecurrente | null>(null)
   const { gastos: storedExpenses } = useExpensesStore()
   const [dismissed, setDismissed] = useState<string[]>(() => {
@@ -110,26 +114,37 @@ export function RecurringExpenseList() {
     }
   }
 
-  const handleToggleActive = async (id: number, currentActive: boolean) => {
+  const handleToggleActive = async ({ id, descripcion, activo }: GastoRecurrente) => {
+    setToggling({ id, activo: !activo })
     try {
-      await update.mutateAsync({ id, data: { activo: !currentActive } })
-      toast.success(`Gasto ${!currentActive ? 'activado' : 'desactivado'} correctamente`)
+      await update.mutateAsync({ id, data: { activo: !activo } })
+      toast.success(activo ? `${descripcion} quedó en pausa` : `${descripcion} vuelve a registrarse solo`)
     } catch (error) {
       console.error("Error al cambiar estado:", error)
-      toast.error("Error al cambiar el estado del gasto")
+      toast.error("No se pudo cambiar el estado. Intenta de nuevo.")
+    } finally {
+      setToggling(null)
     }
   }
+  const isActive = (expense: GastoRecurrente) => toggling?.id === expense.id ? toggling.activo : expense.activo
+  const activeSwitch = (expense: GastoRecurrente) => <Switch
+    checked={isActive(expense)}
+    disabled={toggling !== null}
+    onCheckedChange={() => void handleToggleActive(expense)}
+    aria-label={`Activar ${expense.descripcion}`}
+    className="disabled:opacity-100"
+  />
 
   const handleDelete = async () => {
     if (!deleteId) return
 
     try {
       await remove.mutateAsync(deleteId)
-      toast.success("Gasto recurrente eliminado correctamente")
+      toast.success("Gasto recurrente eliminado")
       setDeleteId(null)
     } catch (error) {
       console.error("Error al eliminar:", error)
-      toast.error("Error al eliminar el gasto recurrente")
+      toast.error("No se pudo eliminar. Intenta de nuevo.")
     }
   }
 
@@ -179,10 +194,10 @@ export function RecurringExpenseList() {
   const handleEdit = async (id: number, data: Partial<GastoRecurrente>) => {
     try {
       await update.mutateAsync({ id, data })
-      toast.success("Gasto recurrente actualizado correctamente")
+      toast.success("Gasto recurrente actualizado")
     } catch (error) {
       console.error("Error al editar:", error)
-      toast.error("Error al actualizar el gasto recurrente")
+      toast.error("No se pudieron guardar los cambios. Tus datos siguen aquí; vuelve a intentar.")
       throw error
     }
   }
@@ -191,8 +206,9 @@ export function RecurringExpenseList() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <div className="w-5 h-5 border-2 border-muted-foreground/40 border-t-transparent rounded-full animate-spin" />
+      <div role="status" aria-label="Cargando gastos recurrentes" className="space-y-4">
+        <div className="h-28 animate-pulse rounded-xl border bg-muted/50 motion-reduce:animate-none" />
+        <div className="h-72 animate-pulse rounded-xl border bg-muted/50 motion-reduce:animate-none" />
       </div>
     )
   }
@@ -273,18 +289,12 @@ export function RecurringExpenseList() {
   return (
     <>
       {suggestionsCard}
-      <dl aria-label="Resumen de recurrentes" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map(tile => (
-          <div key={tile.label} className="min-w-0 rounded-xl border bg-card px-4 py-3">
-            <dt className="text-xs font-medium text-muted-foreground">{tile.label}</dt>
-            <dd className="mt-1 truncate text-xl font-semibold tabular-nums">{tile.value}</dd>
-            <dd className="truncate text-xs text-muted-foreground">{tile.hint}</dd>
-          </div>
-        ))}
-      </dl>
+      <StatTileRow className="mb-4 shrink-0">
+        {tiles.map(tile => <StatTile key={tile.label} etiqueta={tile.label} valor={tile.value} ayuda={tile.hint} />)}
+      </StatTileRow>
       {/* Ocupa lo que miden sus filas y, si no caben, scrollea por dentro. */}
       <Card className="overflow-hidden lg:flex lg:min-h-0 lg:flex-col">
-        {emailError && <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground"><span className="min-w-0 flex-1">Estado por correo no disponible: {emailError}</span><Button variant="ghost" size="sm" onClick={() => void loadEmailStatuses()}>Reintentar</Button></div>}
+        {emailError && <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground"><span className="min-w-0 flex-1">{emailError}</span><Button variant="ghost" size="sm" onClick={() => void loadEmailStatuses()}>Reintentar</Button></div>}
         {/* Tabla para desktop */}
         <div className="hidden md:block lg:flex lg:min-h-0 lg:flex-col">
           <Table>
@@ -306,10 +316,10 @@ export function RecurringExpenseList() {
               {sortedExpenses.map((expense) => (
                 <TableRow
                   key={expense.id}
-                  className={`group ${expense.activo ? "" : "opacity-55"}`}
+                  className={`group ${isActive(expense) ? "" : "opacity-55"}`}
                 >
                   <TableCell className="py-2.5 pl-5 font-medium text-foreground">
-                    {expense.descripcion}
+                    <button type="button" onClick={() => setEditExpense(expense)} title="Editar" className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{expense.descripcion}</button>
                     {describePrecio(expense) && <div className="text-xs font-normal text-muted-foreground tabular-nums">{describePrecio(expense)}</div>}
                     {emailStatuses?.[expense.id] && <RecurringEmailIndicator status={emailStatuses[expense.id]} />}
                   </TableCell>
@@ -331,11 +341,7 @@ export function RecurringExpenseList() {
                   </TableCell>
                   <TableCell className="py-2.5">
                     <div className="flex justify-center">
-                      <Switch
-                        checked={expense.activo}
-                        onCheckedChange={() => handleToggleActive(expense.id, expense.activo)}
-                        aria-label={`Activar ${expense.descripcion}`}
-                      />
+                      {activeSwitch(expense)}
                     </div>
                   </TableCell>
                   <TableCell className="py-2.5 pr-5">
@@ -374,81 +380,44 @@ export function RecurringExpenseList() {
           </Table>
         </div>
 
-        {/* En móvil la tabla no cabe: se apila como filas */}
-        <div className="md:hidden divide-y divide-border">
-          {sortedExpenses.map((expense) => (
-            <div key={expense.id} className={`px-4 py-3 ${expense.activo ? "" : "opacity-55"}`}>
-              <div className="flex items-start justify-between gap-3">
+        {/* En móvil la tabla no cabe: cada recurrente es una fila y tocarla abre el editor. */}
+        <ul aria-label="Gastos recurrentes" className="divide-y divide-border md:hidden">
+          {sortedExpenses.map(expense => (
+            <li key={expense.id} className="relative py-3 pl-4 pr-2">
+              <button type="button" aria-haspopup="dialog" aria-label={`Editar ${expense.descripcion}`} onClick={() => setEditExpense(expense)}
+                className="absolute inset-0 transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
+              <div className={`flex items-start justify-between gap-3 pr-2 ${isActive(expense) ? "" : "opacity-55"}`}>
                 <div className="min-w-0">
-                  <p className="font-medium text-sm text-foreground truncate">{expense.descripcion}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{describeFrecuencia(expense)}</p>
+                  <p className="truncate text-sm font-medium text-foreground">{expense.descripcion}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{describeFrecuencia(expense)}</p>
                   {describePrecio(expense) && <p className="text-xs text-muted-foreground tabular-nums">{describePrecio(expense)}</p>}
-                  {emailStatuses?.[expense.id] && <RecurringEmailIndicator status={emailStatuses[expense.id]} />}
+                  {emailStatuses?.[expense.id] && <div className="relative"><RecurringEmailIndicator status={emailStatuses[expense.id]} /></div>}
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-sm font-medium text-foreground tabular-nums">{formatMoney(expense.monto)}</span>
-                  <p className="text-xs text-muted-foreground tabular-nums">{formatMoney(costoAnual(expense))}/año</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                <CategoryBadge name={getCategoryName(expense.categoria_id)} />
-                <span className="text-xs text-muted-foreground">
-                  {getPaymentMethodName(expense.metodo_pago_id)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between mt-3">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={expense.activo}
-                    onCheckedChange={() => handleToggleActive(expense.id, expense.activo)}
-                    aria-label={`Activar ${expense.descripcion}`}
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {expense.activo ? "Activo" : "Pausado"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-0.5">
-                  {canSkip(expense) && (
-                    <Button size="icon-sm" variant="ghost"
-                      type="button"
-                      onClick={() => setSkipTarget(expense)}
-                      title="Saltar el próximo cobro"
-                      aria-label={`Saltar el próximo cobro de ${expense.descripcion}`}
-                    >
-                      <SkipForward className="w-4 h-4" />
-                    </Button>
-                  )}
-                  <Button size="icon-sm" variant="ghost"
-                    type="button"
-                    onClick={() => setEditExpense(expense)}
-                    title="Editar"
-                    aria-label={`Editar ${expense.descripcion}`}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button size="icon-sm" variant="ghost-destructive"
-                    type="button"
-                    onClick={() => setDeleteId(expense.id)}
-                    title="Eliminar"
-                    aria-label={`Eliminar ${expense.descripcion}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-medium text-foreground tabular-nums">{formatMoney(expense.monto)}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{formatMoney(costoAnual(expense))}/año</p>
                 </div>
               </div>
-            </div>
+              <div className="mt-1 flex items-center gap-2">
+                <div className={`flex min-w-0 flex-1 items-center gap-1.5 ${isActive(expense) ? "" : "opacity-55"}`}>
+                  <span className="shrink-0"><CategoryBadge name={getCategoryName(expense.categoria_id)} /></span>
+                  <span className="truncate text-xs text-muted-foreground">{getPaymentMethodName(expense.metodo_pago_id)}</span>
+                </div>
+                <div className="relative flex shrink-0 items-center gap-1">
+                  {activeSwitch(expense)}
+                  <ActionMenu vertical label={`Acciones de ${expense.descripcion}`} items={[
+                    { label: "Editar", icon: Edit, onSelect: () => setEditExpense(expense) },
+                    ...(canSkip(expense) ? [{ label: "Saltar próximo cobro", icon: SkipForward, onSelect: () => setSkipTarget(expense) }] : []),
+                    { label: "Eliminar", icon: Trash2, destructive: true, onSelect: () => setDeleteId(expense.id) },
+                  ]} />
+                </div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
 
-      <EditRecurringExpenseModal
-        expense={editExpense}
-        open={editExpense !== null}
-        onClose={() => setEditExpense(null)}
-        onSave={handleEdit}
-        categories={categories}
-        paymentMethods={paymentMethods}
-      />
+      {editExpense && <EditRecurringExpenseModal key={editExpense.id} expense={editExpense} onClose={() => setEditExpense(null)} onSave={handleEdit} />}
 
       <ConfirmModal
         open={deleteId !== null}

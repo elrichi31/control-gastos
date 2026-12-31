@@ -6,11 +6,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/auth/PasswordInput'
+import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { ModeToggle } from '@/components/layout/mode-toggle'
 import { safeLoginReturn } from '@/lib/mcp/login-return'
-import { Eye, EyeOff } from 'lucide-react'
 import { BethaMark } from '@/components/brand/BethaMark'
 import { BethaLogo } from '@/components/brand/BethaLogo'
 import { resendConfirmation } from '@/services/auth'
@@ -27,7 +28,6 @@ export default function LoginPage() {
     email: '',
     password: ''
   })
-  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
@@ -107,7 +107,7 @@ export default function LoginPage() {
         setError('Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.')
         setNeedsConfirmation(true)
       } else if (result?.error) {
-        setError('Credenciales incorrectas')
+        setError('Correo o contraseña incorrectos')
       } else {
         const session = await getSession()
         if (session) {
@@ -128,7 +128,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-dvh flex">
       <PageTitle customTitle="Iniciar Sesión - BethaSpend" />
       <WelcomeDialog open={welcomeOpen} email={formData.email} onClose={() => setWelcomeOpen(false)} />
       {arrival?.kind === 'recovery' && (
@@ -144,22 +144,17 @@ export default function LoginPage() {
             <BethaLogo size={22} />
           </Link>
         </div>
-        
-        <div className="absolute top-6 right-6 sm:right-8 lg:hidden">
-          <ModeToggle />
-        </div>
-        
-        <div className="absolute top-6 right-6 hidden lg:block">
+        <div className="absolute top-6 right-6 sm:right-8">
           <ModeToggle />
         </div>
 
         <div className="max-w-md w-full mx-auto mt-16 lg:mt-0">
           <div className="mb-8">
-            <h1 className="text-4xl font-light text-foreground mb-3">
+            <h1 className="mb-2 text-3xl font-semibold tracking-tight text-foreground">
               Bienvenido
             </h1>
             <p className="text-muted-foreground">
-              Accede a tu cuenta y continúa gestionando tus finanzas
+              Entra para seguir con tus gastos.
             </p>
           </div>
 
@@ -171,11 +166,11 @@ export default function LoginPage() {
               <Input
                 id="email"
                 name="email"
+                autoComplete="email"
                 type="email"
-                placeholder="Ingresa tu correo electrónico"
+                placeholder="tu@email.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
                 required
               />
             </div>
@@ -184,25 +179,15 @@ export default function LoginPage() {
               <Label htmlFor="password" className="text-foreground">
                 Contraseña
               </Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Ingresa tu contraseña"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="h-12 px-4 pr-12 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="current-password"
+                placeholder="Ingresa tu contraseña"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
               <div className="text-right">
                 <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
                   ¿Olvidaste tu contraseña?
@@ -211,29 +196,25 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="text-red-500 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-                {error}
-              </div>
+              <AuthNotice tone="error">{error}</AuthNotice>
             )}
 
             {needsConfirmation && (
               <button type="button" onClick={handleResend} disabled={isResending} className="w-full text-sm text-primary hover:underline disabled:opacity-60">
-                {isResending ? 'Reenviando...' : '¿No te llegó? Reenviar correo de confirmación'}
+                {isResending ? 'Reenviando…' : '¿No te llegó? Reenviar correo de confirmación'}
               </button>
             )}
 
             {notice && (
-              <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">
-                {notice}
-              </div>
+              <AuthNotice>{notice}</AuthNotice>
             )}
 
             <Button 
               type="submit" 
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md font-medium transition-colors"
+              className="w-full"
               disabled={isLoading}
             >
-              {isLoading ? 'Iniciando sesión...' : 'Iniciar sesión'}
+              {isLoading ? 'Iniciando sesión…' : 'Iniciar sesión'}
             </Button>
           </form>
 
@@ -259,7 +240,7 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="outline"
-            className="w-full h-12 bg-transparent border-border hover: rounded-md font-medium transition-colors"
+            className="w-full"
             onClick={handleGoogleSignIn}
           >
             <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
@@ -271,10 +252,6 @@ export default function LoginPage() {
             Continuar con Google
           </Button>
           </>}
-
-          <p className="mt-8 text-center text-muted-foreground">
-            Acceso privado. Para una cuenta nueva, contacta al administrador.
-          </p>
         </div>
       </div>
 

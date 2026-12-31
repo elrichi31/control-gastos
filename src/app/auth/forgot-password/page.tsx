@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { ModeToggle } from '@/components/layout/mode-toggle'
@@ -33,13 +34,13 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center px-8 bg-card relative">
+    <div className="min-h-dvh flex flex-col justify-center px-8 bg-card relative">
       <PageTitle customTitle="Recuperar contraseña - BethaSpend" />
       <div className="absolute top-6 left-6 sm:left-8"><Link href="/"><BethaLogo size={22} /></Link></div>
       <div className="absolute top-6 right-6 sm:right-8"><ModeToggle /></div>
 
       <div className="max-w-md w-full mx-auto">
-        <h1 className="text-4xl font-light text-foreground mb-3">Recuperar contraseña</h1>
+        <h1 className="mb-2 text-3xl font-semibold tracking-tight text-foreground">Recuperar contraseña</h1>
         <p className="text-muted-foreground mb-8">Escribe tu correo y te enviaremos un enlace para crear una nueva contraseña.</p>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -49,15 +50,14 @@ export default function ForgotPasswordPage() {
               id="email" name="email" type="email" autoComplete="email" required
               placeholder="tu@email.com" value={email}
               onChange={e => { setEmail(e.target.value); if (error) setError('') }}
-              className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
             />
           </div>
 
-          {error && <div role="alert" className="text-red-500 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">{error}</div>}
-          {success && <div role="status" className="text-sm text-center bg-primary/10 border border-primary/20 p-3 rounded-lg">{success}</div>}
+          {error && <AuthNotice tone="error">{error}</AuthNotice>}
+          {success && <AuthNotice>{success}</AuthNotice>}
 
-          <Button type="submit" disabled={isLoading} className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md font-medium transition-colors">
-            {isLoading ? 'Enviando...' : success ? 'Enviar de nuevo' : 'Enviar enlace'}
+          <Button type="submit" disabled={isLoading} className="w-full">
+            {isLoading ? 'Enviando…' : success ? 'Enviar de nuevo' : 'Enviar enlace'}
           </Button>
         </form>
 

@@ -207,7 +207,7 @@
     --accent: 240 4% 12%;
     --accent-foreground: 0 0% 96%;
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 70% 51%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 240 4% 13%;
@@ -569,4 +569,9 @@
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+}
+
+/* En modo oscuro el rojo de los botones es demasiado apagado para texto pequeño. */
+.dark .text-destructive {
+  color: hsl(0 85% 68%);
 }

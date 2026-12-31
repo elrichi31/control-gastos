@@ -1,15 +1,15 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { ChevronDown, LoaderCircle, type LucideIcon } from "lucide-react"
+import { ChevronDown, LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { HorizontalScroll } from "@/components/ui/horizontal-scroll"
 import { Button } from "@/components/ui/button"
 import { ExpenseTagsField } from '@/components/gastos/ExpenseTags'
 import { ForeignTaxField } from '@/components/gastos/ForeignTaxField'
 import { computeForeignTax, emptyForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from '@/lib/foreign-tax'
+import { ChipGroup, DateShortcuts, FieldLabel, localIso, pill } from '@/components/gastos/ExpenseFields'
 import { formatMoney } from '@/lib/utils'
 import { AUTO_EXPENSE_TAG, parseExpenseTags } from '@/lib/expense-tags'
 import { categoryIcon, categoryTone, paymentIcon } from '@/lib/expense-icons'
@@ -25,9 +25,7 @@ import { queryKeys } from "@/lib/query/client"
 import { frequentExpenses, predictExpenseSelection, resolveExpenseSelection, type SuggestionHistory } from "@/lib/expense-suggestions"
 
 const NONE: never[] = []
-const localIso = (offset = 0) => new Date(Date.now() + offset * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]
 const today = () => localIso()
-const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 sm:min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-primary bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary' : 'border-input bg-card text-muted-foreground hover:border-muted-foreground/50 hover:bg-accent hover:text-foreground'}`
 
 /** Avisa si el gasto recién guardado cruza el 80% o el 100% del presupuesto de su categoría. Es solo una ayuda: nunca falla visiblemente. */
 async function warnBudgetCrossing(read: CachedRead, saved: { categoryId: number; date: string; total: number }, expenses: readonly { categoria_id: number; monto: number; fecha: string }[]) {
@@ -195,12 +193,7 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
               <div className="min-w-0 space-y-2">
                 <FieldLabel htmlFor="date">Fecha</FieldLabel>
                 <Input id="date" type="date" value={formData.date} onChange={e => change('date', e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'date-error' : undefined} className="w-full min-w-0 px-2 text-[13px] dark:[color-scheme:dark]" />
-                {errors.date ? fieldError('date') : <div className="flex gap-1.5">
-                  {[["Hoy", 0], ["Ayer", -1]].map(([label, offset]) => {
-                    const value = localIso(Number(offset))
-                    return <button key={label} type="button" aria-pressed={formData.date === value} onClick={() => change('date', value)} className={`min-h-9 flex-1 rounded-lg border px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:min-h-7 ${formData.date === value ? 'border-primary bg-primary/10 font-medium text-foreground' : 'border-input text-muted-foreground hover:bg-accent hover:text-foreground'}`}>{label}</button>
-                  })}
-                </div>}
+                {errors.date ? fieldError('date') : <DateShortcuts value={formData.date} onChange={value => change('date', value)} />}
               </div>
             </div>
 
@@ -257,54 +250,5 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
         </div>
       </fieldset>
     </form>
-  )
-}
-
-/** Etiqueta de campo; sirve como <label> o como título de un grupo. */
-function FieldLabel({ htmlFor, id, children }: { htmlFor?: string; id?: string; children: React.ReactNode }) {
-  const className = "text-sm font-medium"
-  return htmlFor ? <Label htmlFor={htmlFor} className={className}>{children}</Label> : <p id={id} className={className}>{children}</p>
-}
-
-/** Selección única como chips: todas las opciones a la vista, un clic en vez de abrir un menú. */
-function ChipGroup({ id, labelledBy, value, onChange, options, invalid, describedBy }: {
-  id: string
-  labelledBy: string
-  value: string
-  onChange: (value: string) => void
-  options: { value: string; label: string; icon?: LucideIcon; tone?: string }[]
-  invalid: boolean
-  describedBy?: string
-}) {
-  // En una sola fila, la opción elegida o sugerida puede quedar fuera de la vista.
-  useEffect(() => {
-    const row = document.getElementById(id), chip = row?.querySelector<HTMLElement>('[aria-checked="true"]')
-    if (!row || !chip || row.scrollWidth <= row.clientWidth) return
-    const offset = chip.getBoundingClientRect().left - row.getBoundingClientRect().left
-    if (offset < 0 || offset + chip.offsetWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + offset - 16 })
-  }, [id, value])
-
-  return (
-    <HorizontalScroll id={id} role="radiogroup" tabIndex={-1} aria-labelledby={labelledBy} aria-invalid={invalid} aria-describedby={describedBy}
-      onKeyDown={event => {
-        if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key) || options.length === 0) return
-        event.preventDefault()
-        const current = options.findIndex(option => option.value === value)
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
-          : (Math.max(0, current) + (event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length
-        onChange(options[next].value)
-        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
-      }}
-      className={`-mx-1 flex flex-nowrap gap-2 sm:flex-wrap rounded-lg px-1 py-1 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${invalid ? 'ring-1 ring-destructive ring-offset-4 ring-offset-card' : ''}`}>
-      {options.map(option => {
-        const active = option.value === value
-        return (
-          <button key={option.value} type="button" role="radio" aria-checked={active} tabIndex={active || (!value && option === options[0]) ? 0 : -1} onClick={() => onChange(option.value)} className={pill(active)}>
-            {option.icon && <option.icon aria-hidden="true" className={`size-3.5 ${option.tone ?? ''}`} />}
-            {option.label}
-          </button>
-        )
-      })}
-    </HorizontalScroll>
   )
 }
