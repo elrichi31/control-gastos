@@ -3,6 +3,7 @@
 import { CategoryBadge } from "@/components/gastos/CategoryBadge"
 import { ExpenseTags } from '@/components/gastos/ExpenseTags'
 import { Button } from '@/components/ui/button'
+import { RepeatExpenseButton } from '@/components/gastos/ExpenseDialogProvider'
 import { DeleteExpenseButton } from '@/components/gastos/DeleteExpenseButton'
 import { TableCell, TableRow } from "@/components/ui/table"
 import { useState } from 'react'
@@ -74,6 +75,7 @@ export function GastoTableRow({
         >
           <Pencil className="h-4 w-4" />
         </Button>
+        <RepeatExpenseButton expense={gasto} />
         <DeleteExpenseButton descripcion={gasto.descripcion} onDelete={() => onDeleteGasto(gasto.id.toString())} />
         </div>
         {showEdit && <EditExpenseDialog expense={gasto} open={showEdit} onOpenChange={setShowEdit} onSaved={() => {}} />}

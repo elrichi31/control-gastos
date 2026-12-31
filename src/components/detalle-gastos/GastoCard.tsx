@@ -3,6 +3,7 @@
 import { CategoryBadge } from "@/components/gastos/CategoryBadge"
 import React from 'react'
 import { ExpenseTags } from '@/components/gastos/ExpenseTags'
+import { RepeatExpenseButton } from '@/components/gastos/ExpenseDialogProvider'
 import { DeleteExpenseButton } from '@/components/gastos/DeleteExpenseButton'
 import { EditExpenseOverlay } from '@/components/gastos/EditExpenseOverlay'
 import type { Gasto } from '@/types'
@@ -28,7 +29,7 @@ export const GastoCard: React.FC<GastoCardProps> = ({ gasto, onDeleteGasto, form
     </div>
     <div className="shrink-0 flex flex-col items-end gap-1">
       <span className="text-sm font-medium text-foreground tabular-nums whitespace-nowrap">{formatMoney(gasto.monto)}</span>
-      <div className="relative"><DeleteExpenseButton descripcion={gasto.descripcion} onDelete={() => onDeleteGasto(gasto.id.toString())} /></div>
+      <div className="relative flex"><RepeatExpenseButton expense={gasto} /><DeleteExpenseButton descripcion={gasto.descripcion} onDelete={() => onDeleteGasto(gasto.id.toString())} /></div>
     </div>
   </div>
 )

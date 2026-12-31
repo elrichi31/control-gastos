@@ -1,12 +1,13 @@
 "use client"
 
 import type React from "react"
-import { Suspense, useEffect } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { ExpenseDialogProvider } from "@/components/gastos/ExpenseDialogProvider"
 import { ExpenseDialogHost } from "@/components/gastos/ExpenseDialogHost"
 import { usePathname } from "next/navigation"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { TopBar } from "@/components/layout/TopBar"
+import { QuickSearchHost } from "@/components/layout/QuickSearchHost"
 import { BottomNav } from "@/components/layout/BottomNav"
 import { OfflineNotice } from "@/components/layout/OfflineNotice"
 import { flushPendingDeletes } from "@/lib/pending-deletes"
@@ -22,6 +23,7 @@ const PWAInstallPrompt = dynamic(() => import("./PWAInstallPrompt").then(m => m.
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const [searchOpen, setSearchOpen] = useState(false)
   const { isOpen, toggle, close, isMobile, isCollapsed, toggleCollapse } = useSidebar()
 
   // Rutas que no necesitan el layout principal (sin sidebar)
@@ -64,13 +66,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         <div className={cn("min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] transition-all lg:pb-0 duration-300 ease-in-out motion-reduce:transition-none", getMainMargin())}>
-          <TopBar />
+          <TopBar onSearch={() => setSearchOpen(true)} />
           <OfflineNotice />
           <main id="contenido" tabIndex={-1} className="bg-background outline-none lg:min-h-[calc(100dvh-3.5rem)]">{children}</main>
         </div>
         <BottomNav onMenuClick={toggle} isMenuOpen={isOpen} />
       </div>
       <Suspense fallback={null}><ExpenseDialogHost /></Suspense>
+      <QuickSearchHost open={searchOpen} onOpenChange={setSearchOpen} />
       </ExpenseDialogProvider>
     )}
 

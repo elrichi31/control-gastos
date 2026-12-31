@@ -36,7 +36,7 @@ export function BudgetCategoryProgress({ categories }: BudgetCategoryProgressPro
             : "Ninguna categoría excedida este mes"}
         </p>
       </CardHeader>
-      <CardContent className="space-y-1">
+      <CardContent className="grid gap-x-10 gap-y-1 xl:grid-cols-2">
         {validCategories.map(category => {
           const porcentaje = (category.gastado / category.presupuestado) * 100
           const excedido = porcentaje > 100
@@ -70,7 +70,7 @@ export function BudgetCategoryProgress({ categories }: BudgetCategoryProgressPro
                   }`}
                 >
                   <span className="sm:hidden">{Math.round(porcentaje)}%</span>
-                  <span className="hidden sm:inline w-28 inline-block">
+                  <span className="hidden w-28 sm:inline-block">
                     {excedido
                       ? `${formatMoney(Math.abs(restante))} de más`
                       : `${formatMoney(restante)} disponible`}

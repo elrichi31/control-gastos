@@ -1,6 +1,7 @@
 // src/hooks/useExpenseFilters.ts
 import { useState, useMemo, useEffect } from 'react'
-import { initialFilters, countActiveExpenseFilters, filtersFromQuery, readExpenseFilters, writeExpenseFilters, type FilterOptions } from '@/lib/expense-filter-state'
+import { matchesExpenseSearch } from '@/lib/expense-search'
+import { EXPENSE_FILTERS_EVENT, initialFilters, countActiveExpenseFilters, filtersFromQuery, readExpenseFilters, writeExpenseFilters, type FilterOptions } from '@/lib/expense-filter-state'
 export type { FilterOptions } from '@/lib/expense-filter-state'
 import { startOfYear, endOfYear } from 'date-fns'
 import { toLocalDateFromString } from '@/lib/utils'
@@ -13,16 +14,21 @@ export function useExpenseFilters(gastos: Expense[], userId?: string) {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
 
   useEffect(() => {
-    let restored = initialFilters
-    try { restored = readExpenseFilters(window.sessionStorage, userId) } catch { /* Storage may be blocked. */ }
-    // Un enlace del resumen o de estadísticas trae sus filtros; se guardan y la dirección queda limpia.
-    const linked = userId ? filtersFromQuery(new URLSearchParams(window.location.search)) : null
-    if (linked) {
-      restored = linked
-      try { writeExpenseFilters(window.sessionStorage, userId, linked) } catch { /* Storage may be blocked. */ }
-      window.history.replaceState(null, '', window.location.pathname)
+    const restore = () => {
+      let restored = initialFilters
+      try { restored = readExpenseFilters(window.sessionStorage, userId) } catch { /* Storage may be blocked. */ }
+      // Un enlace del resumen o de estadísticas trae sus filtros; se guardan y la dirección queda limpia.
+      const linked = userId ? filtersFromQuery(new URLSearchParams(window.location.search)) : null
+      if (linked) {
+        restored = linked
+        try { writeExpenseFilters(window.sessionStorage, userId, linked) } catch { /* Storage may be blocked. */ }
+        window.history.replaceState(null, '', window.location.pathname)
+      }
+      setState({ ownerId: userId, filters: restored })
     }
-    setState({ ownerId: userId, filters: restored })
+    restore()
+    window.addEventListener(EXPENSE_FILTERS_EVENT, restore)
+    return () => window.removeEventListener(EXPENSE_FILTERS_EVENT, restore)
   }, [userId])
 
   const updateFilters = (next: FilterOptions) => {
@@ -45,13 +51,7 @@ export function useExpenseFilters(gastos: Expense[], userId?: string) {
 
     // Filtro por texto de búsqueda
     if (filters.search) {
-      const searchLower = filters.search.toLowerCase()
-      filtered = filtered.filter(gasto => 
-        gasto.descripcion.toLowerCase().includes(searchLower) ||
-        gasto.categoria.nombre.toLowerCase().includes(searchLower) ||
-        (gasto.metodo_pago?.nombre.toLowerCase().includes(searchLower)) ||
-        (gasto.tags?.some(tag => tag.toLowerCase().includes(searchLower.replace(/^#/, ''))))
-      )
+      filtered = filtered.filter(gasto => matchesExpenseSearch(gasto, filters.search))
     }
 
     // Filtro por categoría

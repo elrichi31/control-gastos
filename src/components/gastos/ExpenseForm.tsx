@@ -9,10 +9,11 @@ import { HorizontalScroll } from "@/components/ui/horizontal-scroll"
 import { Button } from "@/components/ui/button"
 import { ExpenseTagsField } from '@/components/gastos/ExpenseTags'
 import { ForeignTaxField } from '@/components/gastos/ForeignTaxField'
-import { computeForeignTax, emptyForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from '@/lib/foreign-tax'
+import { computeForeignTax, emptyForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from '@/lib/foreign-tax'
 import { formatMoney } from '@/lib/utils'
-import { parseExpenseTags } from '@/lib/expense-tags'
+import { AUTO_EXPENSE_TAG, parseExpenseTags } from '@/lib/expense-tags'
 import { categoryIcon, categoryTone, paymentIcon } from '@/lib/expense-icons'
+import type { Gasto } from "@/types"
 import { createExpense } from "@/services/expenses"
 import { fetchBudgetsByYear } from "@/services/budget-general"
 import { fetchPresupuestoCategorias } from "@/services/budget"
@@ -24,8 +25,9 @@ import { queryKeys } from "@/lib/query/client"
 import { frequentExpenses, predictExpenseSelection, resolveExpenseSelection, type SuggestionHistory } from "@/lib/expense-suggestions"
 
 const NONE: never[] = []
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]
-const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-primary bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary' : 'border-input bg-card text-muted-foreground hover:border-muted-foreground/50 hover:bg-accent hover:text-foreground'}`
+const localIso = (offset = 0) => new Date(Date.now() + offset * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]
+const today = () => localIso()
+const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 sm:min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-primary bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary' : 'border-input bg-card text-muted-foreground hover:border-muted-foreground/50 hover:bg-accent hover:text-foreground'}`
 
 /** Avisa si el gasto recién guardado cruza el 80% o el 100% del presupuesto de su categoría. Es solo una ayuda: nunca falla visiblemente. */
 async function warnBudgetCrossing(read: CachedRead, saved: { categoryId: number; date: string; total: number }, expenses: readonly { categoria_id: number; monto: number; fecha: string }[]) {
@@ -43,8 +45,18 @@ async function warnBudgetCrossing(read: CachedRead, saved: { categoryId: number;
   } catch { /* el aviso es opcional */ }
 }
 
-export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, onSubmittingChange }: { fetchExpenses: () => void | Promise<void>; history?: readonly SuggestionHistory[]; expenses?: readonly { categoria_id: number; monto: number; fecha: string }[]; onSuccess?: () => void; onCancel?: () => void; onSubmittingChange?: (busy: boolean) => void }) {
-  const [formData, setFormData] = useState({ description: "", amount: "", categoryId: "", date: today(), paymentMethodId: "", tags: "" })
+/** Datos de un gasto anterior para registrarlo otra vez hoy; el origen "auto" es del correo, no de la copia. */
+const draftFrom = (expense: Gasto) => ({
+  description: expense.descripcion,
+  amount: String(parseStoredForeignTax(expense.impuesto_exterior)?.base ?? expense.monto),
+  categoryId: String(expense.categoria_id ?? expense.categoria?.id ?? ""),
+  date: today(),
+  paymentMethodId: expense.metodo_pago?.id ? String(expense.metodo_pago.id) : "",
+  tags: (expense.tags ?? []).filter(tag => tag !== AUTO_EXPENSE_TAG).join(", "),
+})
+
+export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, onCancel, onSubmittingChange }: { fetchExpenses: () => void | Promise<void>; repeat?: Gasto; history?: readonly SuggestionHistory[]; expenses?: readonly { categoria_id: number; monto: number; fecha: string }[]; onSuccess?: () => void; onCancel?: () => void; onSubmittingChange?: (busy: boolean) => void }) {
+  const [formData, setFormData] = useState(() => repeat ? draftFrom(repeat) : { description: "", amount: "", categoryId: "", date: today(), paymentMethodId: "", tags: "" })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitting = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -59,7 +71,7 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
   const optionsError = catalogs.error?.message ?? null
   const loadOptions = () => catalogs.refetch()
   const create = useRemoteMutation(createExpense, [queryKeys.expenses, queryKeys.monthPlan, queryKeys.budgets, queryKeys.forecast])
-  const [foreignTax, setForeignTax] = useState(emptyForeignTax)
+  const [foreignTax, setForeignTax] = useState(() => foreignTaxFromStored(repeat?.impuesto_exterior))
   useEffect(() => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) amountRef.current?.focus({ preventScroll: true }) }, [])
 
   const suggestion = useMemo(() => predictExpenseSelection(formData.description, history, categories, paymentMethods), [formData.description, history, categories, paymentMethods])
@@ -183,7 +195,12 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
               <div className="min-w-0 space-y-2">
                 <FieldLabel htmlFor="date">Fecha</FieldLabel>
                 <Input id="date" type="date" value={formData.date} onChange={e => change('date', e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'date-error' : undefined} className="w-full min-w-0 px-2 text-[13px] dark:[color-scheme:dark]" />
-                {fieldError('date')}
+                {errors.date ? fieldError('date') : <div className="flex gap-1.5">
+                  {[["Hoy", 0], ["Ayer", -1]].map(([label, offset]) => {
+                    const value = localIso(Number(offset))
+                    return <button key={label} type="button" aria-pressed={formData.date === value} onClick={() => change('date', value)} className={`min-h-9 flex-1 rounded-lg border px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:min-h-7 ${formData.date === value ? 'border-primary bg-primary/10 font-medium text-foreground' : 'border-input text-muted-foreground hover:bg-accent hover:text-foreground'}`}>{label}</button>
+                  })}
+                </div>}
               </div>
             </div>
 
@@ -259,6 +276,14 @@ function ChipGroup({ id, labelledBy, value, onChange, options, invalid, describe
   invalid: boolean
   describedBy?: string
 }) {
+  // En una sola fila, la opción elegida o sugerida puede quedar fuera de la vista.
+  useEffect(() => {
+    const row = document.getElementById(id), chip = row?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return
+    const offset = chip.getBoundingClientRect().left - row.getBoundingClientRect().left
+    if (offset < 0 || offset + chip.offsetWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + offset - 16 })
+  }, [id, value])
+
   return (
     <HorizontalScroll id={id} role="radiogroup" tabIndex={-1} aria-labelledby={labelledBy} aria-invalid={invalid} aria-describedby={describedBy}
       onKeyDown={event => {
@@ -270,7 +295,7 @@ function ChipGroup({ id, labelledBy, value, onChange, options, invalid, describe
         onChange(options[next].value)
         event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
       }}
-      className={`-mx-1 flex flex-nowrap gap-2 rounded-lg px-1 py-1 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${invalid ? 'ring-1 ring-destructive ring-offset-4 ring-offset-card' : ''}`}>
+      className={`-mx-1 flex flex-nowrap gap-2 sm:flex-wrap rounded-lg px-1 py-1 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${invalid ? 'ring-1 ring-destructive ring-offset-4 ring-offset-card' : ''}`}>
       {options.map(option => {
         const active = option.value === value
         return (
