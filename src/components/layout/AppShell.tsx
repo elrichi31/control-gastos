@@ -1,12 +1,15 @@
 "use client"
 
 import type React from "react"
-import { Suspense } from "react"
+import { Suspense, useEffect } from "react"
 import { ExpenseDialogProvider } from "@/components/gastos/ExpenseDialogProvider"
 import { ExpenseDialogHost } from "@/components/gastos/ExpenseDialogHost"
 import { usePathname } from "next/navigation"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { TopBar } from "@/components/layout/TopBar"
+import { BottomNav } from "@/components/layout/BottomNav"
+import { OfflineNotice } from "@/components/layout/OfflineNotice"
+import { flushPendingDeletes } from "@/lib/pending-deletes"
 import { PageTitle } from "@/components/layout/PageTitle"
 import dynamic from "next/dynamic"
 import { MobileRedirect } from "@/components/layout/MobileRedirect"
@@ -26,6 +29,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isLandingPage = pathname === '/'
   const isPublicRoute = isAuthRoute || isLandingPage
 
+  // En móvil el sistema puede cerrar la app en segundo plano: lo borrado se confirma al ocultarla.
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === 'hidden') void flushPendingDeletes(true) }
+    const leave = () => void flushPendingDeletes(true)
+    document.addEventListener('visibilitychange', flush)
+    window.addEventListener('pagehide', leave)
+    return () => { document.removeEventListener('visibilitychange', flush); window.removeEventListener('pagehide', leave) }
+  }, [])
+
   const getMainMargin = () => {
     if (isMobile) return "ml-0"
     if (isCollapsed) return "lg:ml-16"
@@ -41,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ) : (
       // Layout principal con sidebar
       <ExpenseDialogProvider>
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-primary-foreground">Saltar al contenido</a>
       <div className="flex min-h-screen">
         <Sidebar
           isOpen={isOpen}
@@ -50,17 +63,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onToggleCollapse={toggleCollapse}
         />
 
-        <div className={cn("min-w-0 flex-1 transition-all duration-300 ease-in-out motion-reduce:transition-none", getMainMargin())}>
-          <TopBar onMenuClick={toggle} isMobile={isMobile} isMenuOpen={isOpen} />
-          <main className="bg-background min-h-[calc(100dvh-3.5rem)]">{children}</main>
+        <div className={cn("min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] transition-all lg:pb-0 duration-300 ease-in-out motion-reduce:transition-none", getMainMargin())}>
+          <TopBar />
+          <OfflineNotice />
+          <main id="contenido" tabIndex={-1} className="bg-background outline-none lg:min-h-[calc(100dvh-3.5rem)]">{children}</main>
         </div>
+        <BottomNav onMenuClick={toggle} isMenuOpen={isOpen} />
       </div>
       <Suspense fallback={null}><ExpenseDialogHost /></Suspense>
       </ExpenseDialogProvider>
     )}
 
     <Toaster position="top-center" richColors />
-    <PWAInstallPrompt />
+    <PWAInstallPrompt aboveNav={!isPublicRoute} />
     <MobileRedirect />
   </>
 }

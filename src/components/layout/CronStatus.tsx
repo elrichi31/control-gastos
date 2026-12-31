@@ -17,7 +17,7 @@ export function CronStatus() {
 
   return (
     <div className="px-2.5 pb-2">
-      <p className="pb-1.5 text-[11px] font-medium uppercase tracking-wider text-sidebar-muted/80">Automatizaciones</p>
+      <p className="pb-1.5 text-xs font-medium uppercase tracking-wider text-sidebar-muted">Automatizaciones</p>
       <ul className="space-y-1">
         {Object.entries(LABELS).map(([job, label]) => {
           const run = runs.find(r => r.job === job)

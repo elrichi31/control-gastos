@@ -18,6 +18,7 @@ import { PageTitle } from "@/components/layout/PageTitle"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { useDataProcessing } from "@/hooks/useDataProcessing"
 import { useStatsAnalytics, type FilterOptions } from "@/hooks/useStatsAnalytics"
+import { expensesHref } from "@/lib/expense-filter-state"
 import { formatMoney } from "@/lib/utils"
 import { format, differenceInCalendarDays } from "date-fns"
 import { es } from "date-fns/locale"
@@ -47,6 +48,14 @@ export default function EstadisticasPage() {
 
   const { filteredGastos } = useDataProcessing({ gastos, currentFilters })
   const a = useStatsAnalytics(gastos, currentFilters, filteredGastos)
+
+  // Un mes sumado a lo largo de varios años no se puede expresar como filtro del detalle: ahí no hay enlace.
+  const hrefCategoria = (nombre: string) => {
+    const category = filteredGastos.find(g => g.categoria?.nombre === nombre)?.categoria_id
+    if (!category) return undefined
+    if (a.rango) return expensesHref({ from: format(a.rango.desde, 'yyyy-MM-dd'), to: format(a.rango.hasta, 'yyyy-MM-dd'), category })
+    return currentFilters.filterType === 'all' ? expensesHref({ category }) : undefined
+  }
 
   const descripcionPeriodo = () => {
     switch (currentFilters.filterType) {
@@ -146,7 +155,7 @@ export default function EstadisticasPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-7">
-              <CategoryRanking categorias={a.porCategoria} concentracion={a.concentracion} />
+              <CategoryRanking categorias={a.porCategoria} concentracion={a.concentracion} hrefFor={hrefCategoria} />
             </div>
             <div className="lg:col-span-5">
               <PaymentMethodChart metodos={a.porMetodoPago} />
@@ -160,7 +169,7 @@ export default function EstadisticasPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             <FixedVsVariable composicion={a.composicion} />
-            <TopExpenses gastos={a.topGastos} />
+            <TopExpenses gastos={a.topGastos} expenses={filteredGastos} />
           </div>
 
           {/* Cierre con datos de hábito, que no dan para un gráfico */}

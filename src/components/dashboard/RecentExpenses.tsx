@@ -2,6 +2,7 @@
 
 import { CategoryBadge } from "@/components/gastos/CategoryBadge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EditExpenseOverlay } from "@/components/gastos/EditExpenseOverlay"
 import { NewExpenseButton } from "@/components/gastos/ExpenseDialogProvider"
 import Link from "next/link"
 import { formatDateWithLocale, formatMoney } from "@/lib/utils"
@@ -20,7 +21,7 @@ export function RecentExpenses({ expenses, totalCount }: RecentExpensesProps) {
         {totalCount > expenses.length && (
           <Link
             href="/detalle-gastos"
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="-my-2 rounded-md py-2 text-xs text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Ver todos
           </Link>
@@ -38,8 +39,9 @@ export function RecentExpenses({ expenses, totalCount }: RecentExpensesProps) {
           expenses.map(gasto => (
             <div
               key={gasto.id}
-              className="flex items-center gap-3 px-5 py-2.5 border-b border-border last:border-b-0"
+              className="relative flex items-center gap-3 px-5 py-2.5 border-b border-border last:border-b-0"
             >
+              <EditExpenseOverlay expense={gasto} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground truncate">{gasto.descripcion}</p>
                 <div className="flex items-center gap-2 mt-1">

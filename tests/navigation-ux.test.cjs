@@ -15,6 +15,7 @@ Module._load = function (request, ...args) {
   return load.call(this, request, ...args)
 }
 const { TopBar } = require('../src/components/layout/TopBar.tsx')
+const { BottomNav } = require('../src/components/layout/BottomNav.tsx')
 const { Sidebar } = require('../src/components/layout/Sidebar.tsx')
 const { ExpenseDialogProvider } = require('../src/components/gastos/ExpenseDialogProvider.tsx')
 Module._load = load
@@ -23,7 +24,7 @@ const sidebarProps = { isOpen: false, onClose() {}, isMobile: true, isCollapsed:
 
 test('la barra ofrece registrar un gasto sin afirmar un estado no observado', () => {
   pathname = '/dashboard'
-  const html = renderNavigation(React.createElement(TopBar, { onMenuClick() {}, isMobile: true, isMenuOpen: false }))
+  const html = renderNavigation(React.createElement(TopBar))
   assert.match(html, /<button[^>]*aria-haspopup="dialog"/)
   assert.doesNotMatch(html, /href="\/form"/)
   assert.match(html, /Nuevo gasto/)
@@ -37,7 +38,7 @@ test('el menú móvil cerrado no expone enlaces invisibles al teclado', () => {
 
 test('el registro sigue disponible desde estadísticas sin navegar a otra página', () => {
   pathname = '/estadisticas'
-  const html = renderNavigation(React.createElement(TopBar, { onMenuClick() {}, isMobile: true }))
+  const html = renderNavigation(React.createElement(BottomNav, { onMenuClick() {}, isMenuOpen: false }))
   assert.match(html, /Nuevo gasto/)
   assert.match(html, /aria-haspopup="dialog"/)
   assert.doesNotMatch(html, /href="\/form"/)
@@ -45,8 +46,18 @@ test('el registro sigue disponible desde estadísticas sin navegar a otra págin
 
 test('el botón de apertura comunica el estado y el menú que controla', () => {
   pathname = '/dashboard'
-  const html = renderNavigation(React.createElement(TopBar, { onMenuClick() {}, isMobile: true, isMenuOpen: true }))
+  const html = renderNavigation(React.createElement(BottomNav, { onMenuClick() {}, isMenuOpen: true }))
   assert.match(html, /id="mobile-menu-trigger"[^>]*aria-expanded="true"[^>]*aria-controls="mobile-navigation"/)
+})
+
+test('la barra inferior marca la sección actual y, si está en el menú, marca Más', () => {
+  const render = () => renderNavigation(React.createElement(BottomNav, { onMenuClick() {}, isMenuOpen: false }))
+  pathname = '/presupuesto/42'
+  assert.match(render(), /href="\/presupuesto" aria-current="page"/)
+  assert.equal((render().match(/aria-current/g) || []).length, 1)
+  pathname = '/estadisticas'
+  assert.doesNotMatch(render(), /aria-current/)
+  assert.match(render(), /id="mobile-menu-trigger"[^>]*text-primary/)
 })
 
 test('el menú colapsado conserva nombres accesibles y la ruta activa anidada', () => {

@@ -4,7 +4,8 @@ import { QueryClient } from '@tanstack/react-query'
 export function createQueryClient() {
   return new QueryClient({ defaultOptions: {
     queries: { staleTime: 30_000, gcTime: typeof window === 'undefined' ? Infinity : 5 * 60_000, retry: 1 },
-    mutations: { retry: false },
+    // Sin red, fallar enseguida: por defecto quedarían en pausa y el formulario bloqueado en "Guardando…".
+    mutations: { retry: false, networkMode: 'always' },
   } })
 }
 

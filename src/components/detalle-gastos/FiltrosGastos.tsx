@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 
+import { formatDate } from '@/lib/utils'
 import type { FilterOptions } from '@/lib/expense-filter-state'
 export type { FilterOptions } from '@/lib/expense-filter-state'
 
@@ -35,7 +36,7 @@ export function FiltrosGastos({
   if (filters.category) chips.push({key:'category', label:`Categoría: ${categories.find(c => String(c.id) === filters.category)?.nombre || filters.category}`, reset:''})
   if (filters.paymentMethod) chips.push({key:'paymentMethod', label:`Pago: ${paymentMethods.find(m => String(m.id) === filters.paymentMethod)?.nombre || filters.paymentMethod}`, reset:''})
   if (filters.origin) chips.push({key:'origin', label:`Origen: ${filters.origin === 'email' ? 'Del correo' : 'Manual'}`, reset:''})
-  if (filters.dateRange !== 'current-month') chips.push({key:'dateRange', label:filters.dateRange === 'all-time' ? 'Todo el tiempo' : filters.dateRange === 'year' ? `Año: ${filters.year || new Date().getFullYear()}` : `Rango: ${filters.dateFrom || 'inicio'} → ${filters.dateTo || 'sin límite'}`, reset:'current-month'})
+  if (filters.dateRange !== 'current-month') chips.push({key:'dateRange', label:filters.dateRange === 'all-time' ? 'Todo el tiempo' : filters.dateRange === 'year' ? `Año: ${filters.year || new Date().getFullYear()}` : filters.dateFrom && filters.dateFrom === filters.dateTo ? `Día: ${formatDate(filters.dateFrom)}` : `Rango: ${filters.dateFrom ? formatDate(filters.dateFrom) : 'inicio'} → ${filters.dateTo ? formatDate(filters.dateTo) : 'sin límite'}`, reset:'current-month'})
   if (filters.minAmount) chips.push({key:'minAmount', label:`Desde $${filters.minAmount}`, reset:''})
   if (filters.maxAmount) chips.push({key:'maxAmount', label:`Hasta $${filters.maxAmount}`, reset:''})
   return (
@@ -87,7 +88,7 @@ export function FiltrosGastos({
       </div>
 
       {filters.dateRange === "custom" && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-flow-col grid-cols-2 grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-2">
           <label htmlFor="filter-dateFrom" className="text-xs text-muted-foreground">Fecha desde</label>
           <Input id="filter-dateFrom" type="date" value={filters.dateFrom} onChange={(e) => onFilterChange("dateFrom", e.target.value)} className="w-full sm:h-9 sm:w-40 sm:text-[13px]" />
           <label htmlFor="filter-dateTo" className="text-xs text-muted-foreground">Fecha hasta</label>

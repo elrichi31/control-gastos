@@ -130,7 +130,7 @@
   }
   input::placeholder,
   textarea::placeholder {
-    color: #9ca3af;
+    color: hsl(var(--muted-foreground));
   }
 }
 
@@ -151,36 +151,36 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 8%;
 
-    --primary: 144 70% 30%;
+    --primary: 144 72% 27%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 5% 96%;
     --secondary-foreground: 240 10% 8%;
 
     --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
+    --muted-foreground: 240 4% 42%;
 
     --accent: 240 5% 95%;
     --accent-foreground: 240 10% 8%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 240 6% 91%;
     --input: 240 6% 82%;
-    --ring: 144 70% 30%;
+    --ring: 144 72% 27%;
 
     --sidebar: 0 0% 98%;
     --sidebar-foreground: 240 10% 8%;
-    --sidebar-muted: 240 4% 46%;
+    --sidebar-muted: 240 4% 42%;
     --sidebar-accent: 240 5% 93%;
     --sidebar-border: 240 6% 91%;
 
     --chart-1: 217 91% 55%;
-    --chart-2: 152 60% 38%;
+    --chart-2: 152 65% 28%;
     --chart-3: 32 95% 48%;
     --chart-4: 262 70% 60%;
-    --chart-5: 350 80% 55%;
+    --chart-5: 350 75% 46%;
 
     --radius: 0.5rem;
   }

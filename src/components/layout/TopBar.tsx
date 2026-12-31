@@ -1,12 +1,14 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { NewExpenseButton } from "@/components/gastos/ExpenseDialogProvider"
-import { Menu, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
+import { BethaLogo } from "@/components/brand/BethaLogo"
 import { navSections, initials } from "@/components/layout/Sidebar"
 
-export function TopBar({ onMenuClick, isMobile, isMenuOpen = false }: { onMenuClick: () => void; isMobile: boolean; isMenuOpen?: boolean }) {
+export function TopBar() {
   const pathname = usePathname()
   const { data: session } = useSession()
   const isCurrent = (href: string) => pathname === href || pathname?.startsWith(href + "/")
@@ -15,13 +17,10 @@ export function TopBar({ onMenuClick, isMobile, isMenuOpen = false }: { onMenuCl
 
   return (
     <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center pt-[env(safe-area-inset-top)] gap-3 border-b border-border bg-background/85 px-4 backdrop-blur sm:px-6">
-      {isMobile && (
-        <button id="mobile-menu-trigger" onClick={onMenuClick} aria-label="Abrir menú" aria-expanded={isMenuOpen} aria-controls={isMenuOpen ? "mobile-navigation" : undefined} className="-ml-1 grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <Menu className="size-4" />
-        </button>
-      )}
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        {/* En móvil el título de la página ya está justo debajo y la barra inferior marca la sección. */}
+        <Link href="/dashboard" aria-label="BethaSpend, ir al resumen" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"><BethaLogo size={16} /></Link>
+        <nav aria-label="Ruta" className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex">
           <span className="hidden text-muted-foreground sm:inline">{section?.title ?? "General"}</span>
           <span aria-hidden="true" className="hidden text-muted-foreground/50 sm:inline">/</span>
           <span aria-current="page" className="truncate font-medium text-foreground">{current?.name ?? "BethaSpend"}</span>
@@ -30,7 +29,7 @@ export function TopBar({ onMenuClick, isMobile, isMenuOpen = false }: { onMenuCl
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <NewExpenseButton id="new-expense-trigger" variant={isMobile ? "default" : "secondary"} size="sm" className="shrink-0 gap-1.5">
+        <NewExpenseButton id="new-expense-trigger" variant="secondary" size="sm" className="shrink-0 gap-1.5 max-lg:hidden">
           <Plus className="size-4" aria-hidden="true" />
           Nuevo gasto
         </NewExpenseButton>

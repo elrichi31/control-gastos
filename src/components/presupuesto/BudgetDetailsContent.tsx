@@ -40,7 +40,7 @@ interface BudgetDetailsContentProps {
   anio: number
 }
 
-const TEXT: Record<string, string> = { "bg-chart-2": "text-chart-2", "bg-chart-3": "text-chart-3", "bg-chart-5": "text-chart-5", "bg-muted-foreground": "text-muted-foreground" }
+const TEXT: Record<string, string> = { "bg-chart-2": "text-chart-2", "bg-chart-3": "text-orange-800 dark:text-chart-3", "bg-chart-5": "text-chart-5", "bg-muted-foreground": "text-muted-foreground" }
 
 export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
   presupuestoCategorias,

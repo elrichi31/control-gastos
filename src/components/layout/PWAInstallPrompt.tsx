@@ -11,9 +11,9 @@ interface BeforeInstallPromptEvent extends Event {
 
 const CLOSED_KEY = "pwa-install-prompt-closed"
 
-function Shell({ onClose, title, text, children }: { onClose: () => void; title: string; text: string; children: React.ReactNode }) {
+function Shell({ onClose, title, text, aboveNav, children }: { onClose: () => void; aboveNav: boolean; title: string; text: string; children: React.ReactNode }) {
   return (
-    <div role="dialog" aria-label={title} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 animate-in slide-in-from-bottom-5 motion-reduce:animate-none">
+    <div role="dialog" aria-label={title} className={`fixed inset-x-3 ${aboveNav ? "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]" : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]"} z-50 animate-in slide-in-from-bottom-5 motion-reduce:animate-none`}>
       <div className="relative rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg">
         <button
           type="button"
@@ -45,7 +45,7 @@ const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
   </li>
 )
 
-export function PWAInstallPrompt() {
+export function PWAInstallPrompt({ aboveNav = false }: { aboveNav?: boolean }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
@@ -94,7 +94,7 @@ export function PWAInstallPrompt() {
 
   if (showIOSInstructions && isIOS) {
     return (
-      <Shell onClose={handleClose} title="Instalar BethaSpend" text="Añade esta app a tu pantalla de inicio">
+      <Shell aboveNav={aboveNav} onClose={handleClose} title="Instalar BethaSpend" text="Añade esta app a tu pantalla de inicio">
         <ol className="mt-3 space-y-2">
           <Step n={1}>Toca <Share2 className="mx-1 inline h-3 w-3" /><strong>Compartir</strong> abajo</Step>
           <Step n={2}>Selecciona <Plus className="mx-1 inline h-3 w-3" /><strong>Añadir a pantalla de inicio</strong></Step>
@@ -108,7 +108,7 @@ export function PWAInstallPrompt() {
   if (!showPrompt || !deferredPrompt) return null
 
   return (
-    <Shell onClose={handleClose} title="Instalar BethaSpend" text="Instala la app en tu dispositivo para acceder rápidamente y usar sin conexión">
+    <Shell aboveNav={aboveNav} onClose={handleClose} title="Instalar BethaSpend" text="Instala la app en tu dispositivo y ábrela con un toque">
       <div className="mt-4 flex gap-2">
         <Button onClick={handleClose} variant="outline" className="flex-1">Ahora no</Button>
         <Button onClick={handleInstallClick} className="flex-1"><Download />Instalar</Button>

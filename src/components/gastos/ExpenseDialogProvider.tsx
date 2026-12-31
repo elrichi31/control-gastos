@@ -21,8 +21,9 @@ export function ExpenseDialogProvider({ children }: { children: ReactNode }) {
   }, [])
   const closeExpense = useCallback(() => setRequest(null), [])
   const restoreFocus = useCallback(() => {
-    const target = trigger.current?.isConnected ? trigger.current : document.getElementById("new-expense-trigger")
-    target?.focus({ preventScroll: true })
+    if (trigger.current?.isConnected) return trigger.current.focus({ preventScroll: true })
+    // Solo uno de los dos es visible según el ancho; enfocar el oculto no hace nada.
+    for (const id of ["new-expense-trigger", "new-expense-trigger-mobile"]) document.getElementById(id)?.focus({ preventScroll: true })
   }, [])
 
   return <ExpenseDialogContext.Provider value={{ request, openExpense, closeExpense, restoreFocus }}>{children}</ExpenseDialogContext.Provider>
