@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
               id="email" name="email" type="email" autoComplete="email" required
               placeholder="tu@email.com" value={email}
               onChange={e => { setEmail(e.target.value); if (error) setError('') }}
-              className="h-12 px-4 bg-muted border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+              className="h-12 px-4 border-border rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
             />
           </div>
 

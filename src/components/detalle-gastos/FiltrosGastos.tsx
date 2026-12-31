@@ -40,8 +40,8 @@ export function FiltrosGastos({
   if (filters.maxAmount) chips.push({key:'maxAmount', label:`Hasta $${filters.maxAmount}`, reset:''})
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative col-span-2 sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
             aria-label="Buscar gastos"
@@ -49,7 +49,7 @@ export function FiltrosGastos({
             placeholder="Buscar gastos..."
             value={filters.search}
             onChange={(e) => onFilterChange("search", e.target.value)}
-            className="h-8 pl-9 text-[13px]"
+            className="pl-9 sm:h-9 sm:text-[13px]"
           />
         </div>
 
@@ -73,7 +73,7 @@ export function FiltrosGastos({
           aria-expanded={showAdvancedFilters}
           aria-controls="expense-advanced-filters"
           onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-          className="h-8"
+          className="justify-start sm:justify-center"
         >
           <SlidersHorizontal />
           Más filtros
@@ -89,16 +89,16 @@ export function FiltrosGastos({
       {filters.dateRange === "custom" && (
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="filter-dateFrom" className="text-xs text-muted-foreground">Fecha desde</label>
-          <Input id="filter-dateFrom" type="date" value={filters.dateFrom} onChange={(e) => onFilterChange("dateFrom", e.target.value)} className="h-8 w-40 text-[13px] dark:[color-scheme:dark]" />
+          <Input id="filter-dateFrom" type="date" value={filters.dateFrom} onChange={(e) => onFilterChange("dateFrom", e.target.value)} className="w-full sm:h-9 sm:w-40 sm:text-[13px]" />
           <label htmlFor="filter-dateTo" className="text-xs text-muted-foreground">Fecha hasta</label>
-          <Input id="filter-dateTo" type="date" value={filters.dateTo} onChange={(e) => onFilterChange("dateTo", e.target.value)} className="h-8 w-40 text-[13px] dark:[color-scheme:dark]" />
+          <Input id="filter-dateTo" type="date" value={filters.dateTo} onChange={(e) => onFilterChange("dateTo", e.target.value)} className="w-full sm:h-9 sm:w-40 sm:text-[13px]" />
         </div>
       )}
 
       {showAdvancedFilters && (
-        <div id="expense-advanced-filters" className="flex flex-wrap items-center gap-2">
-          <Input id="filter-minAmount" aria-label="Monto mínimo" type="number" placeholder="Monto mín." value={filters.minAmount} onChange={(e) => onFilterChange("minAmount", e.target.value)} className="h-8 w-32 text-[13px]" />
-          <Input id="filter-maxAmount" aria-label="Monto máximo" type="number" placeholder="Monto máx." value={filters.maxAmount} onChange={(e) => onFilterChange("maxAmount", e.target.value)} className="h-8 w-32 text-[13px]" />
+        <div id="expense-advanced-filters" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <Input id="filter-minAmount" aria-label="Monto mínimo" type="number" placeholder="Monto mín." value={filters.minAmount} onChange={(e) => onFilterChange("minAmount", e.target.value)} className="w-full sm:h-9 sm:w-32 sm:text-[13px]" />
+          <Input id="filter-maxAmount" aria-label="Monto máximo" type="number" placeholder="Monto máx." value={filters.maxAmount} onChange={(e) => onFilterChange("maxAmount", e.target.value)} className="w-full sm:h-9 sm:w-32 sm:text-[13px]" />
           <FilterPill id="filter-sortBy" label="Ordenar" value={filters.sortBy} onChange={(v) => onFilterChange("sortBy", v)}
             options={[['date', 'Fecha'], ['amount', 'Monto'], ['category', 'Categoría'], ['description', 'Descripción']]} />
           <FilterPill id="filter-sortOrder" label="Orden" value={filters.sortOrder} onChange={(v) => onFilterChange("sortOrder", v)}
@@ -111,7 +111,7 @@ export function FiltrosGastos({
       {(chips.length > 0 || filters.dateRange === 'current-month') && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtros aplicados">
           {filters.dateRange === 'current-month' && <Badge variant="outline" className="font-normal">Mes actual</Badge>}
-          {chips.map(chip => <Button key={chip.key} type="button" variant="outline" size="sm" className="h-6 max-w-full gap-1.5 rounded-md px-2 text-xs font-normal" title={chip.label} aria-label={`Quitar filtro: ${chip.label}`} onClick={() => onFilterChange(chip.key, chip.reset)}><span className="truncate">{chip.label}</span><X aria-hidden="true" className="!size-3 shrink-0" /></Button>)}
+          {chips.map(chip => <Button key={chip.key} type="button" variant="outline" size="sm" className="h-8 max-w-full gap-1.5 rounded-md px-2 text-xs font-normal sm:h-7" title={chip.label} aria-label={`Quitar filtro: ${chip.label}`} onClick={() => onFilterChange(chip.key, chip.reset)}><span className="truncate">{chip.label}</span><X aria-hidden="true" className="!size-3 shrink-0" /></Button>)}
         </div>
       )}
     </div>
@@ -127,10 +127,10 @@ function FilterPill({ id, label, value, onChange, options }: {
   options: [string, string][]
 }) {
   return (
-    <div className="flex h-8 items-center rounded-lg border border-input bg-card shadow-xs">
-      <label htmlFor={id} className="border-r border-input px-2.5 text-xs text-muted-foreground">{label}</label>
+    <div className="flex h-10 min-w-0 items-center rounded-lg transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 hover:border-muted-foreground/50 sm:h-9 border border-input bg-card shadow-xs">
+      <label htmlFor={id} className="shrink-0 border-r border-input px-2.5 text-xs text-muted-foreground">{label}</label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="h-full w-auto gap-1.5 border-0 bg-transparent px-2.5 text-xs font-semibold shadow-none focus:ring-0">
+        <SelectTrigger id={id} className="h-full min-w-0 flex-1 gap-1.5 border-0 bg-transparent px-2.5 text-xs font-semibold shadow-none focus:ring-0 sm:h-full sm:w-auto md:text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

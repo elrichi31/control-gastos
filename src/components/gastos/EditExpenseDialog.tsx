@@ -112,20 +112,20 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
           <fieldset disabled={saving} className="space-y-4 min-w-0">
             <div className="space-y-2">
               <Label htmlFor="edit-description">Descripción</Label>
-              <Input controlSize="form" id="edit-description" value={formData.description} onChange={e => change("description", e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "edit-description-error" : undefined} />
+              <Input id="edit-description" value={formData.description} onChange={e => change("description", e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "edit-description-error" : undefined} />
               {fieldError("description")}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2 min-w-0">
                 <Label htmlFor="edit-amount">{foreignTax.enabled ? "Precio sin impuestos" : "Monto (USD)"}</Label>
                 <div className="relative"><span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input controlSize="form" id="edit-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={formData.amount} onChange={e => change("amount", e.target.value)} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "edit-amount-error" : undefined} className="pl-7 tabular-nums" />
+                  <Input id="edit-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={formData.amount} onChange={e => change("amount", e.target.value)} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "edit-amount-error" : undefined} className="pl-7 tabular-nums" />
                 </div>
                 {fieldError("amount")}
               </div>
               <div className="space-y-2 min-w-0">
                 <Label htmlFor="edit-date">Fecha</Label>
-                <Input controlSize="form" id="edit-date" type="date" value={formData.date} onChange={e => change("date", e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? "edit-date-error" : undefined} className="min-w-0 dark:[color-scheme:dark]" />
+                <Input id="edit-date" type="date" value={formData.date} onChange={e => change("date", e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? "edit-date-error" : undefined} className="min-w-0 dark:[color-scheme:dark]" />
                 {fieldError("date")}
               </div>
             </div>
@@ -133,7 +133,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
               <div className="space-y-2 min-w-0">
                 <Label htmlFor="edit-categoryId">Categoría</Label>
                 <Select value={formData.categoryId} disabled={!optionsReady} onValueChange={value => change("categoryId", value)}>
-                  <SelectTrigger controlSize="form" id="edit-categoryId" aria-invalid={Boolean(errors.categoryId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
+                  <SelectTrigger id="edit-categoryId" aria-invalid={Boolean(errors.categoryId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
                   <SelectContent>{categories.map(cat => <SelectItem key={cat.id} value={String(cat.id)}>{cat.nombre}</SelectItem>)}</SelectContent>
                 </Select>
                 {fieldError("categoryId")}
@@ -141,7 +141,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
               <div className="space-y-2 min-w-0">
                 <Label htmlFor="edit-paymentMethodId">Método de pago</Label>
                 <Select value={formData.paymentMethodId} disabled={!optionsReady} onValueChange={value => change("paymentMethodId", value)}>
-                  <SelectTrigger controlSize="form" id="edit-paymentMethodId" aria-invalid={Boolean(errors.paymentMethodId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
+                  <SelectTrigger id="edit-paymentMethodId" aria-invalid={Boolean(errors.paymentMethodId)}><SelectValue placeholder={optionsReady ? "Selecciona" : "Cargando…"} /></SelectTrigger>
                   <SelectContent>{paymentMethods.map(method => <SelectItem key={method.id} value={String(method.id)}>{method.nombre}</SelectItem>)}</SelectContent>
                 </Select>
                 {fieldError("paymentMethodId")}

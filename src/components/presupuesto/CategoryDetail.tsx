@@ -62,7 +62,7 @@ export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago,
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input controlSize="form" aria-label="Buscar gasto" placeholder="Buscar gasto" value={query} onChange={event => setQuery(event.target.value)} className="pl-9" />
+            <Input aria-label="Buscar gasto" placeholder="Buscar gasto" value={query} onChange={event => setQuery(event.target.value)} className="pl-9" />
           </div>
           <Button size="form" type="button" onClick={onAddExpenseClick}><Plus aria-hidden="true" className="size-4" />Agregar gasto</Button>
         </div>

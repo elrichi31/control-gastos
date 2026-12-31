@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -167,16 +167,15 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
         <Label htmlFor="rec-description">
           Descripción <span className="text-destructive">*</span>
         </Label>
-        <Textarea
+        <Input
           id="rec-description"
-          placeholder="¿Qué gasto se repetirá? Ej: Netflix, Gimnasio, Renta..."
+          placeholder="Ej. Netflix, gimnasio, alquiler"
           value={formData.description}
           onChange={(e) => {
             setFormData({ ...formData, description: e.target.value })
             if (errors.description) setErrors({ ...errors, description: "" })
           }}
           aria-invalid={Boolean(errors.description)}
-          rows={3}
         />
         {errors.description && <p className="text-destructive text-sm">{errors.description}</p>}
       </div>
@@ -188,13 +187,13 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
             {foreignTax.enabled ? "Precio sin impuestos" : "Monto (USD)"} <span className="text-destructive">*</span>
           </Label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-lg font-semibold">
+            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
               $
             </span>
             <Input
-              controlSize="form"
               id="rec-amount"
               type="number"
+              inputMode="decimal"
               step="0.01"
               placeholder="25.00"
               value={formData.amount}
@@ -220,7 +219,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
               if (errors.frecuencia) setErrors({ ...errors, frecuencia: "" })
             }}
           >
-            <SelectTrigger id="frecuencia" controlSize="form" aria-invalid={Boolean(errors.frecuencia)}>
+            <SelectTrigger id="frecuencia" aria-invalid={Boolean(errors.frecuencia)}>
               <SelectValue placeholder="Frecuencia" />
             </SelectTrigger>
             <SelectContent>
@@ -237,7 +236,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
       {formData.frecuencia === 'semanal' && (
         <div className="space-y-2">
           <Label htmlFor="dia-semana">
-            Día de la Semana <span className="text-destructive">*</span>
+            Día de la semana <span className="text-destructive">*</span>
           </Label>
           <Select
             value={formData.diaSemana}
@@ -246,7 +245,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
               if (errors.diaSemana) setErrors({ ...errors, diaSemana: "" })
             }}
           >
-            <SelectTrigger id="dia-semana" controlSize="form" aria-invalid={Boolean(errors.diaSemana)}>
+            <SelectTrigger id="dia-semana" aria-invalid={Boolean(errors.diaSemana)}>
               <SelectValue placeholder="Selecciona el día" />
             </SelectTrigger>
             <SelectContent>
@@ -274,7 +273,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
               if (errors.mesAnual) setErrors({ ...errors, mesAnual: "" })
             }}
           >
-            <SelectTrigger controlSize="form" id="mes-anual" aria-invalid={Boolean(errors.mesAnual)}>
+            <SelectTrigger id="mes-anual" aria-invalid={Boolean(errors.mesAnual)}>
               <SelectValue placeholder="Selecciona el mes" />
             </SelectTrigger>
             <SelectContent>
@@ -291,10 +290,9 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
       {(formData.frecuencia === 'mensual' || formData.frecuencia === 'anual') && (
         <div className="space-y-2">
           <Label htmlFor="dia-mes">
-            Día del Mes <span className="text-destructive">*</span>
+            Día del mes <span className="text-destructive">*</span>
           </Label>
           <Input
-            controlSize="form"
             id="dia-mes"
             type="number"
             min="1"
@@ -317,14 +315,13 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
         {/* Fecha de Inicio */}
         <div className="space-y-2">
           <Label htmlFor="fecha-inicio">
-            Fecha de Inicio *
+            Fecha de inicio
           </Label>
           <Input
-            controlSize="form"
             id="fecha-inicio"
             type="date"
             value={formData.fechaInicio}
-            className="bg-muted cursor-not-allowed dark:[color-scheme:dark]"
+            className="cursor-not-allowed"
             readOnly
           />
           <p className="text-xs text-muted-foreground">Inicia desde el 1° del mes actual</p>
@@ -356,10 +353,9 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
         {mostrarFechaFin && (
           <div className="space-y-2">
             <Label htmlFor="fecha-fin">
-              Fecha de Fin
+              Fecha de fin
             </Label>
             <Input
-              controlSize="form"
               id="fecha-fin"
               type="date"
               value={formData.fechaFin}
@@ -383,7 +379,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
             if (errors.categoryId) setErrors({ ...errors, categoryId: "" })
           }}
         >
-          <SelectTrigger id="rec-category" controlSize="form" aria-invalid={Boolean(errors.categoryId)}>
+          <SelectTrigger id="rec-category" aria-invalid={Boolean(errors.categoryId)}>
             <SelectValue placeholder="Selecciona una categoría" />
           </SelectTrigger>
           <SelectContent>
@@ -400,7 +396,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
       {/* Método de Pago */}
       <div className="space-y-2">
         <Label htmlFor="rec-paymentMethod">
-          Método de Pago <span className="text-destructive">*</span>
+          Método de pago <span className="text-destructive">*</span>
         </Label>
         <Select
           value={formData.paymentMethodId}
@@ -409,7 +405,7 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
             if (errors.paymentMethodId) setErrors({ ...errors, paymentMethodId: "" })
           }}
         >
-          <SelectTrigger id="rec-paymentMethod" controlSize="form" aria-invalid={Boolean(errors.paymentMethodId)}>
+          <SelectTrigger id="rec-paymentMethod" aria-invalid={Boolean(errors.paymentMethodId)}>
             <SelectValue placeholder="¿Cómo pagarás?" />
           </SelectTrigger>
           <SelectContent>
@@ -434,12 +430,9 @@ export function RecurringExpenseForm({ onSuccess, onSubmittingChange }: { onSucc
         disabled={isSubmitting}
       >
         {isSubmitting ? (
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            Guardando...
-          </div>
+          <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</>
         ) : (
-          "Crear Gasto Recurrente"
+          "Crear gasto recurrente"
         )}
       </Button>
     </form>

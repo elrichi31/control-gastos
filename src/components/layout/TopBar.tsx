@@ -30,7 +30,7 @@ export function TopBar({ onMenuClick, isMobile, isMenuOpen = false }: { onMenuCl
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <NewExpenseButton id="new-expense-trigger" variant="secondary" className="shrink-0 gap-1.5">
+        <NewExpenseButton id="new-expense-trigger" variant={isMobile ? "default" : "secondary"} size="sm" className="shrink-0 gap-1.5">
           <Plus className="size-4" aria-hidden="true" />
           Nuevo gasto
         </NewExpenseButton>

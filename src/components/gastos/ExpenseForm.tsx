@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, type LucideIcon } from "lucide-react"
+import { ChevronDown, LoaderCircle, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +13,6 @@ import { computeForeignTax, emptyForeignTax, storedForeignTax, validateForeignTa
 import { formatMoney } from '@/lib/utils'
 import { parseExpenseTags } from '@/lib/expense-tags'
 import { categoryIcon, categoryTone, paymentIcon } from '@/lib/expense-icons'
-import { ExpenseDraftSummary, type ExpenseDraft } from '@/components/gastos/ExpenseDraftSummary'
 import { createExpense } from "@/services/expenses"
 import { fetchBudgetsByYear } from "@/services/budget-general"
 import { fetchPresupuestoCategorias } from "@/services/budget"
@@ -24,7 +23,7 @@ import { queryKeys } from "@/lib/query/client"
 import { predictExpenseSelection, resolveExpenseSelection, type SuggestionHistory } from "@/lib/expense-suggestions"
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]
-const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-foreground bg-card font-medium text-foreground' : 'border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground'}`
+const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-primary bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary' : 'border-input bg-card text-muted-foreground hover:border-muted-foreground/50 hover:bg-accent hover:text-foreground'}`
 
 /** Avisa si el gasto recién guardado cruza el 80% o el 100% del presupuesto de su categoría. Es solo una ayuda: nunca falla visiblemente. */
 async function warnBudgetCrossing(read: CachedRead, saved: { categoryId: number; date: string; total: number }, expenses: readonly { categoria_id: number; monto: number; fecha: string }[]) {
@@ -42,13 +41,12 @@ async function warnBudgetCrossing(read: CachedRead, saved: { categoryId: number;
   } catch { /* el aviso es opcional */ }
 }
 
-export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSuccess, onCancel, onSubmittingChange }: { fetchExpenses: () => void | Promise<void>; history?: readonly SuggestionHistory[]; expenses?: readonly { categoria_id: number; monto: number; fecha: string }[]; onDraftChange?: (draft: ExpenseDraft) => void; onSuccess?: () => void; onCancel?: () => void; onSubmittingChange?: (busy: boolean) => void }) {
+export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, onSubmittingChange }: { fetchExpenses: () => void | Promise<void>; history?: readonly SuggestionHistory[]; expenses?: readonly { categoria_id: number; monto: number; fecha: string }[]; onSuccess?: () => void; onCancel?: () => void; onSubmittingChange?: (busy: boolean) => void }) {
   const [formData, setFormData] = useState({ description: "", amount: "", categoryId: "", date: today(), paymentMethodId: "", tags: "" })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitting = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
-  const reviewRef = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const read = useCachedRead()
@@ -60,7 +58,6 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
   const loadOptions = () => catalogs.refetch()
   const create = useRemoteMutation(createExpense, [queryKeys.expenses, queryKeys.monthPlan, queryKeys.budgets, queryKeys.forecast])
   const [foreignTax, setForeignTax] = useState(emptyForeignTax)
-  const [step, setStep] = useState<"details" | "review">("details")
   useEffect(() => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) amountRef.current?.focus({ preventScroll: true }) }, [])
 
   const suggestion = useMemo(() => predictExpenseSelection(formData.description, history, categories, paymentMethods), [formData.description, history, categories, paymentMethods])
@@ -87,15 +84,9 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
   const amountValue = Number(formData.amount)
   const breakdown = computeForeignTax(amountValue, foreignTax)
   const categoryName = categories.find(cat => String(cat.id) === selection.categoryId)?.nombre
-  const paymentName = paymentMethods.find(method => String(method.id) === selection.paymentMethodId)?.nombre
-  let summaryTags: string[] = []
-  try { summaryTags = withForeignTag(parseExpenseTags(formData.tags), foreignTax) } catch { /* validation explains invalid tags before review */ }
-  const draft: ExpenseDraft = { description: formData.description.trim(), total: breakdown.total, base: amountValue, taxTotal: breakdown.taxTotal, categoryId: selection.categoryId ? Number(selection.categoryId) : null, categoryName, paymentName, date: formData.date, tags: summaryTags }
-  useEffect(() => {
-    onDraftChange?.({ total: breakdown.total, categoryId: selection.categoryId ? Number(selection.categoryId) : null, categoryName, paymentName, date: formData.date, tags: formData.tags.split(',').map(tag => tag.trim()).filter(Boolean) })
-  }, [onDraftChange, breakdown.total, selection.categoryId, categoryName, paymentName, formData.date, formData.tags])
+  const monthTotal = selection.categoryId ? expenses.filter(item => String(item.categoria_id) === selection.categoryId && item.fecha.slice(0, 7) === formData.date.slice(0, 7)).reduce((sum, item) => sum + item.monto, 0) + breakdown.total : 0
   const ready = !optionsLoading && !optionsError && categories.length > 0 && paymentMethods.length > 0
-  const focusStep = (target: HTMLElement | null) => {
+  const focusField = (target: HTMLElement | null) => {
     formRef.current?.querySelectorAll<HTMLElement>('[data-expense-scroll-area]').forEach(area => area.scrollTo({ top: 0 }))
     target?.focus({ preventScroll: true })
   }
@@ -117,21 +108,13 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
     setErrors(newErrors)
     setSubmitError(null)
     if (Object.keys(newErrors).length) {
-      setStep("details")
       const first = Object.keys(newErrors)[0]
       if (first === 'tags' || first === 'foreignTax') {
         const details = formRef.current?.querySelector<HTMLDetailsElement>('#expense-extra-details')
         if (details) details.open = true
       }
       const id = first === 'tags' ? 'expense-tags' : first === 'categoryId' ? 'category' : first === 'paymentMethodId' ? 'paymentMethod' : first === 'foreignTax' ? 'foreign-enabled' : first
-      const focusError = () => formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus()
-      if (step === "review") requestAnimationFrame(focusError)
-      else focusError()
-      return
-    }
-    if (step === "details") {
-      setStep("review")
-      requestAnimationFrame(() => focusStep(reviewRef.current))
+      formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus()
       return
     }
     const another = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another'
@@ -154,33 +137,15 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
     setFormData({ description: "", amount: "", categoryId: another ? selection.categoryId : "", date: another ? formData.date : today(), paymentMethodId: another ? selection.paymentMethodId : "", tags: "" })
     if (!another) setForeignTax(emptyForeignTax())
     setErrors({})
-    setStep("details")
     toast.success("Gasto guardado")
     void warnBudgetCrossing(read, saved, expenses)
-    if (another) requestAnimationFrame(() => focusStep(amountRef.current))
+    if (another) requestAnimationFrame(() => focusField(amountRef.current))
     else onSuccess?.()
   }
-
-  const goDetails = () => { setStep("details"); requestAnimationFrame(() => focusStep(amountRef.current)) }
-  const stepClass = (active: boolean) => active ? "flex min-h-0 flex-1 flex-col" : "hidden"
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <fieldset disabled={isSubmitting} className="contents">
-        <nav aria-label="Pasos del registro" className="shrink-0 border-b bg-muted/40 px-5 py-1.5 sm:px-7 sm:py-3">
-          <ol className="flex items-center gap-3">
-            <li aria-current={step === "details" ? "step" : undefined}>
-              <button type="button" disabled={isSubmitting} onClick={goDetails} className="flex min-h-9 items-center gap-2 rounded-md text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-ring">
-                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground text-xs text-background">{step === "review" ? <Check className="size-3.5" /> : "1"}</span>Detalles
-              </button>
-            </li>
-            <li aria-hidden="true" className="h-px flex-1 bg-border" />
-            <li aria-current={step === "review" ? "step" : undefined} className={`flex min-h-9 items-center gap-2 text-[13px] font-medium ${step === "review" ? "text-foreground" : "text-muted-foreground"}`}>
-              <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${step === "review" ? "bg-foreground text-background" : "border bg-card"}`}>2</span>Resumen
-            </li>
-          </ol>
-          <p className="sr-only" role="status">Paso {step === "details" ? "1" : "2"} de 2: {step === "details" ? "Detalles" : "Resumen"}</p>
-        </nav>
         {(optionsLoading || optionsError || submitError || (!optionsLoading && !ready)) && <div className="shrink-0 space-y-2 px-5 pt-4 sm:px-7">
           {optionsLoading && <p role="status" className="text-xs text-muted-foreground">Cargando categorías y métodos de pago…</p>}
           {optionsError && <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{optionsError}</p><Button type="button" variant="outline" size="sm" disabled={isSubmitting} onClick={() => void loadOptions()}>Reintentar</Button></div>}
@@ -188,28 +153,28 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
           {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
         </div>}
 
-        <div hidden={step !== "details"} className={stepClass(step === "details")}>
+        <div className="flex min-h-0 flex-1 flex-col">
           <div data-expense-scroll-area="" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:space-y-5 sm:py-5 sm:px-7">
             <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
               <div className="min-w-0 space-y-2">
                 <FieldLabel htmlFor="amount">{foreignTax.enabled ? 'Precio sin impuestos' : 'Monto'}</FieldLabel>
                 <div className="relative">
                   <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input controlSize="form" ref={amountRef} id="amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0.00" value={formData.amount} onChange={e => change('amount', e.target.value)} onWheel={e => e.currentTarget.blur()} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? 'amount-error' : 'amount-hint'} className="pl-7 pr-2 font-semibold tabular-nums sm:pr-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                  <Input ref={amountRef} id="amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0.00" value={formData.amount} onChange={e => change('amount', e.target.value)} onWheel={e => e.currentTarget.blur()} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? 'amount-error' : 'amount-hint'} className="pl-7 pr-2 font-semibold tabular-nums sm:pr-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-xs font-medium text-muted-foreground sm:block">USD</span>
                 </div>
                 {errors.amount ? fieldError('amount') : <p id="amount-hint" className="hidden text-xs text-muted-foreground sm:block">{foreignTax.enabled ? 'Los impuestos se suman al importe que registres.' : 'El importe total de tu compra.'}</p>}
               </div>
               <div className="min-w-0 space-y-2">
                 <FieldLabel htmlFor="date">Fecha</FieldLabel>
-                <Input controlSize="form" id="date" type="date" value={formData.date} onChange={e => change('date', e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'date-error' : undefined} className="w-full min-w-0 px-2 text-[13px] dark:[color-scheme:dark]" />
+                <Input id="date" type="date" value={formData.date} onChange={e => change('date', e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'date-error' : undefined} className="w-full min-w-0 px-2 text-[13px] dark:[color-scheme:dark]" />
                 {fieldError('date')}
               </div>
             </div>
 
             <div className="min-w-0 space-y-2">
               <FieldLabel htmlFor="description">Descripción</FieldLabel>
-              <Input controlSize="form" id="description" placeholder="Ej. Almuerzo, supermercado, gasolina" value={formData.description} onChange={e => change('description', e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'description-error' : 'description-hint'} />
+              <Input id="description" placeholder="Ej. Almuerzo, supermercado, gasolina" value={formData.description} onChange={e => change('description', e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'description-error' : 'description-hint'} />
               {errors.description ? fieldError('description') : <p id="description-hint" className="text-xs leading-relaxed text-muted-foreground">Sugerimos categoría y pago según tu historial.</p>}
             </div>
 
@@ -240,31 +205,24 @@ export function ExpenseForm({ history = [], expenses = [], onDraftChange, onSucc
               </div>
             </details>
           </div>
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Total</p>
-              <p className="text-xl font-semibold leading-tight tabular-nums">{formatMoney(breakdown.total)}</p>
+          <div className="shrink-0 space-y-2 border-t bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="text-2xl font-semibold leading-tight tabular-nums">{formatMoney(breakdown.total)}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {onCancel && <Button size="form" type="button" variant="outline" className="hidden sm:inline-flex" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>}
+                {/* Primero en el DOM: Enter en un campo guarda y cierra, no "agregar otro". */}
+                <Button size="form" type="submit" value="save" className="min-w-36" disabled={!ready || isSubmitting}>{isSubmitting ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</> : "Guardar gasto"}</Button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {onCancel && <Button size="form" type="button" variant="outline" className="hidden sm:inline-flex" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>}
-              <Button size="form" type="submit" disabled={!ready || isSubmitting}>Continuar<ArrowRight aria-hidden="true" className="size-4" /></Button>
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <p className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">{categoryName && breakdown.total > 0 && <>Llevarás <span className="font-semibold tabular-nums text-foreground">{formatMoney(monthTotal)}</span> en {categoryName} ese mes.</>}</p>
+              <Button size="sm" type="submit" value="another" variant="ghost" className="w-full text-muted-foreground sm:-mr-3 sm:w-auto" disabled={!ready || isSubmitting} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">Guardar y agregar otro</Button>
             </div>
           </div>
         </div>
-
-        <section hidden={step !== "review"} aria-label="Resumen del gasto" className={stepClass(step === "review")}>
-          <div data-expense-scroll-area="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
-            <h2 ref={reviewRef} tabIndex={-1} className="sr-only">Revisa tu gasto antes de guardar</h2>
-            <ExpenseDraftSummary draft={draft} expenses={expenses} />
-          </div>
-          <div className="shrink-0 space-y-2 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
-            <div className="grid grid-cols-2 gap-2">
-              <Button size="form" type="button" variant="outline" disabled={isSubmitting} onClick={goDetails}><ArrowLeft aria-hidden="true" className="size-4" />Volver a datos</Button>
-              <Button size="form" type="submit" value="save" disabled={!ready || isSubmitting}>{isSubmitting ? <><LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />Guardando…</> : <>Guardar gasto<ArrowRight aria-hidden="true" className="size-4" /></>}</Button>
-            </div>
-            <Button size="form" type="submit" value="another" variant="ghost" className="w-full text-muted-foreground" disabled={!ready || isSubmitting} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">Guardar y agregar otro</Button>
-          </div>
-        </section>
       </fieldset>
     </form>
   )

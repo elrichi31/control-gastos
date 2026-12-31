@@ -13,7 +13,7 @@ const linkStyle = 'text-xs text-muted-foreground hover:text-foreground transitio
 export function MonthPlanningSummary({ plan, loading, error, onRetry }: PlanningProps) {
   if (loading || error) return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className={loading ? "min-h-56 p-5" : "p-5"}>
         {loading ? <p role="status" className="text-sm text-muted-foreground">Cargando presupuesto y compromisos…</p> : (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">{error}</p>
@@ -49,7 +49,7 @@ function AlertRow({ alert }: { alert: PlanAlert }) {
   const title = alert.category || (alert.kind === 'projection' ? 'Proyección de cierre' : 'Compromisos del mes')
   const detail = alert.kind === 'near' ? `Quedan ${formatMoney(alert.amount)} · cerca del límite`
     : alert.kind === 'exceeded' ? `${formatMoney(alert.amount)} por encima del límite`
-    : alert.kind === 'projection' ? `${formatMoney(alert.amount)} sobre el presupuesto al ritmo actual`
+    : alert.kind === 'projection' ? `${formatMoney(alert.amount)} sobre el presupuesto según la proyección`
     : `Faltan ${formatMoney(alert.amount)} para cubrir lo previsto`
   return (
     <li className="flex items-start gap-3 px-5 py-2.5 border-b border-border last:border-b-0">

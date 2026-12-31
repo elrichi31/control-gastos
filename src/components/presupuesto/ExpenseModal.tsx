@@ -49,7 +49,6 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
               <Label htmlFor="budget-description">Descripción</Label>
               <Input
                 id="budget-description"
-                controlSize="form"
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -61,7 +60,6 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
               <Label htmlFor="budget-amount">Monto</Label>
               <Input
                 id="budget-amount"
-                controlSize="form"
                 type="number"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
@@ -74,7 +72,6 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
               <Label htmlFor="budget-date">Fecha de pago</Label>
               <Input
                 id="budget-date"
-                controlSize="form"
                 type="date"
                 value={formData.paymentDate}
                 onChange={(e) => setFormData({ ...formData, paymentDate: e.target.value })}
@@ -88,7 +85,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 value={formData.metodoPago}
                 onValueChange={(value) => setFormData({ ...formData, metodoPago: value })}
               >
-                <SelectTrigger id="budget-payment" controlSize="form" className="mt-1">
+                <SelectTrigger id="budget-payment" className="mt-1">
                   <SelectValue placeholder="Selecciona un método de pago" />
                 </SelectTrigger>
                 <SelectContent>
