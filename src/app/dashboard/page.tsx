@@ -17,6 +17,7 @@ import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
 import { formatMoney } from "@/lib/utils"
 import { MonthPlanning, MonthPlanningSummary } from "@/components/dashboard/MonthPlanning"
 import { buildMonthPlan, categoryUsage } from "@/lib/month-planning"
+import { expensesHref } from "@/lib/expense-filter-state"
 import { comparablePreviousMonth } from "@/lib/month-comparison"
 import { useExpenseForecastQuery } from "@/hooks/useExpenseForecastQuery"
 import { useMonthPlanQuery } from "@/hooks/useMonthPlanQuery"
@@ -43,6 +44,10 @@ export default function DashboardPage() {
     const currentMonthEnd = useMemo(() => endOfMonth(currentDate), [currentDate])
     const today = format(currentDate, 'yyyy-MM-dd')
     const monthKey = today.slice(0, 7)
+    const hrefCategoria = (nombre: string) => {
+        const category = gastos.find(g => g.categoria?.nombre === nombre)?.categoria_id
+        return category ? expensesHref({ currentMonth: true, category }) : undefined
+    }
     const planQuery = useMonthPlanQuery(monthKey)
     const { budgetTotal, budgetCategories = [], rules = [], recurringLinks = {} } = planQuery.data ?? {}
     const forecastQuery = useExpenseForecastQuery(today)
@@ -223,7 +228,7 @@ export default function DashboardPage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
                     <ExpenseCalendar currentDate={currentDate} expenses={currentMonthExpenses} />
-                    <CategoryRanking categorias={categoryRanking.categorias} concentracion={categoryRanking.concentracion} />
+                    <CategoryRanking categorias={categoryRanking.categorias} concentracion={categoryRanking.concentracion} hrefFor={hrefCategoria} />
                     <div className="lg:col-span-2 xl:col-span-1">
                         <RecentExpenses expenses={recentExpenses} totalCount={gastos.length} />
                     </div>

@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+import { expensesHref } from "@/lib/expense-filter-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatMoney } from "@/lib/utils"
 
@@ -34,7 +36,7 @@ export function BudgetCategoryProgress({ categories }: BudgetCategoryProgressPro
             : "Ninguna categoría excedida este mes"}
         </p>
       </CardHeader>
-      <CardContent className="space-y-3.5">
+      <CardContent className="space-y-1">
         {validCategories.map(category => {
           const porcentaje = (category.gastado / category.presupuestado) * 100
           const excedido = porcentaje > 100
@@ -44,7 +46,8 @@ export function BudgetCategoryProgress({ categories }: BudgetCategoryProgressPro
           const colorBarra = excedido ? "bg-chart-5" : porcentaje >= 80 ? "bg-chart-3" : "bg-chart-2"
 
           return (
-            <div key={category.id}>
+            <div key={category.id} className="relative -mx-2 rounded-lg px-2 py-2">
+              <Link href={expensesHref({ currentMonth: true, category: category.id })} aria-label={`Ver gastos de ${category.nombre}: ${formatMoney(category.gastado)} de ${formatMoney(category.presupuestado)}`} className="absolute inset-0 rounded-lg transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
                 <span className="text-sm text-foreground truncate">{category.nombre}</span>
                 <span className="text-sm tabular-nums shrink-0">

@@ -1,6 +1,8 @@
 "use client"
 
 import { CategoryBadge } from "@/components/gastos/CategoryBadge"
+import { EditExpenseOverlay } from "@/components/gastos/EditExpenseOverlay"
+import type { Gasto } from "@/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatMoney, formatDate } from "@/lib/utils"
 
@@ -17,7 +19,7 @@ interface TopGasto {
  * Los promedios esconden los picos. Ver las transacciones grandes de una es
  * lo que suele explicar por qué un mes se disparó.
  */
-export function TopExpenses({ gastos }: { gastos: TopGasto[] }) {
+export function TopExpenses({ gastos, expenses = [] }: { gastos: TopGasto[]; expenses?: readonly Gasto[] }) {
   return (
     <Card className="h-full">
       <CardHeader className="px-5 pt-5 pb-3">
@@ -28,11 +30,14 @@ export function TopExpenses({ gastos }: { gastos: TopGasto[] }) {
         {gastos.length === 0 ? (
           <p className="text-sm text-muted-foreground px-5 py-8 text-center">Sin gastos en este período.</p>
         ) : (
-          gastos.map((g, i) => (
+          gastos.map((g, i) => {
+            const expense = expenses.find(item => item.id === g.id)
+            return (
             <div
               key={g.id}
-              className="flex items-center gap-3 px-5 py-2.5 border-b border-border last:border-b-0"
+              className="relative flex items-center gap-3 px-5 py-2.5 border-b border-border last:border-b-0"
             >
+              {expense && <EditExpenseOverlay expense={expense} />}
               <span className="text-xs text-muted-foreground tabular-nums w-4 shrink-0">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground truncate">{g.descripcion}</p>
@@ -46,7 +51,8 @@ export function TopExpenses({ gastos }: { gastos: TopGasto[] }) {
                 <p className="text-xs text-muted-foreground tabular-nums">{g.porcentaje.toFixed(0)}% del total</p>
               </div>
             </div>
-          ))
+            )
+          })
         )}
       </CardContent>
     </Card>

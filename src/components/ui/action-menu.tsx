@@ -32,7 +32,7 @@ export function ActionMenu({ label, items, vertical = false, disabled, className
     if (!open) return
     const close = () => setPos(null)
     const onPointer = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); root.current?.querySelector("button")?.focus() } }
     document.addEventListener("pointerdown", onPointer)
     document.addEventListener("keydown", onKey)
     window.addEventListener("scroll", close, true)
@@ -44,6 +44,18 @@ export function ActionMenu({ label, items, vertical = false, disabled, className
       window.removeEventListener("resize", close)
     }
   }, [open])
+
+  // Al abrir, el foco entra al menú; las flechas lo recorren.
+  useEffect(() => { if (open) root.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true }) }, [open])
+  const onArrows = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") return setPos(null)
+    const options = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
+    const current = options.indexOf(document.activeElement as HTMLElement)
+    const next = e.key === "ArrowDown" ? current + 1 : e.key === "ArrowUp" ? current - 1 : e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : null
+    if (next === null || options.length === 0) return
+    e.preventDefault()
+    options[(next + options.length) % options.length].focus()
+  }
 
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (open) return setPos(null)
@@ -60,7 +72,7 @@ export function ActionMenu({ label, items, vertical = false, disabled, className
         <Icon aria-hidden="true" className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" style={{ position: "fixed", ...pos }} className="z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-lg animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none">
+        <div role="menu" aria-label={label} onKeyDown={onArrows} style={{ position: "fixed", ...pos }} className="z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-lg animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none">
           {items.map(item => (
             <button key={item.label} type="button" role="menuitem" disabled={item.disabled}
               onClick={() => { setPos(null); item.onSelect() }}

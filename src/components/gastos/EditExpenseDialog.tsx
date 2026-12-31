@@ -15,6 +15,7 @@ import { parseExpenseTags } from "@/lib/expense-tags"
 import { updateExpense } from "@/services/expenses"
 import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
 import { useRemoteMutation } from "@/hooks/useRemoteData"
+import { isOffline } from "@/hooks/useOnline"
 import { queryKeys } from "@/lib/query/client"
 import type { Gasto } from "@/hooks/useGastosFiltrados"
 
@@ -87,7 +88,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
       await update.mutateAsync({ id: expense.id, data: { descripcion: formData.description.trim(), monto: computeForeignTax(amount, foreignTax).total, fecha: formData.date, categoria_id: Number(formData.categoryId), metodo_pago_id: Number(formData.paymentMethodId), tags: foreignTax.enabled ? withForeignTag(tags, foreignTax) : hadStoredTax ? tags.filter(tag => tag !== FOREIGN_EXPENSE_TAG) : tags, impuesto_exterior: storedForeignTax(amount, foreignTax, hadStoredTax) } })
     } catch (error) {
       console.error("Error al actualizar gasto:", error)
-      setSubmitError("No se pudieron guardar los cambios. Tus datos siguen aquí; vuelve a intentar.")
+      setSubmitError(isOffline() ? "Sin conexión. Tus datos siguen aquí; guárdalos cuando vuelva internet." : "No se pudieron guardar los cambios. Tus datos siguen aquí; vuelve a intentar.")
       setSaving(false)
       return
     }

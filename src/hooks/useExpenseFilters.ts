@@ -1,6 +1,6 @@
 // src/hooks/useExpenseFilters.ts
 import { useState, useMemo, useEffect } from 'react'
-import { initialFilters, countActiveExpenseFilters, readExpenseFilters, writeExpenseFilters, type FilterOptions } from '@/lib/expense-filter-state'
+import { initialFilters, countActiveExpenseFilters, filtersFromQuery, readExpenseFilters, writeExpenseFilters, type FilterOptions } from '@/lib/expense-filter-state'
 export type { FilterOptions } from '@/lib/expense-filter-state'
 import { startOfYear, endOfYear } from 'date-fns'
 import { toLocalDateFromString } from '@/lib/utils'
@@ -15,6 +15,13 @@ export function useExpenseFilters(gastos: Expense[], userId?: string) {
   useEffect(() => {
     let restored = initialFilters
     try { restored = readExpenseFilters(window.sessionStorage, userId) } catch { /* Storage may be blocked. */ }
+    // Un enlace del resumen o de estadísticas trae sus filtros; se guardan y la dirección queda limpia.
+    const linked = userId ? filtersFromQuery(new URLSearchParams(window.location.search)) : null
+    if (linked) {
+      restored = linked
+      try { writeExpenseFilters(window.sessionStorage, userId, linked) } catch { /* Storage may be blocked. */ }
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     setState({ ownerId: userId, filters: restored })
   }, [userId])
 

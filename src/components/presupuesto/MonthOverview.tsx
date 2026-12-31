@@ -5,7 +5,7 @@ import { formatMoney } from "@/lib/utils"
 import { BudgetIndicator, getBudgetIndicator } from "./BudgetIndicator"
 
 const STROKE: Record<string, string> = { "bg-chart-2": "stroke-chart-2", "bg-chart-3": "stroke-chart-3", "bg-chart-5": "stroke-chart-5", "bg-muted-foreground": "stroke-muted-foreground" }
-const TEXT: Record<string, string> = { "bg-chart-2": "text-chart-2", "bg-chart-3": "text-chart-3", "bg-chart-5": "text-chart-5", "bg-muted-foreground": "text-foreground" }
+const TEXT: Record<string, string> = { "bg-chart-2": "text-chart-2", "bg-chart-3": "text-orange-800 dark:text-chart-3", "bg-chart-5": "text-chart-5", "bg-muted-foreground": "text-foreground" }
 
 /** Cuántos días lleva el mes y cuántos faltan, según el mes que se está viendo y la fecha de hoy. */
 export function monthProgress(mes: number, anio: number, now = new Date()) {
@@ -25,7 +25,7 @@ function Ring({ percent, bar }: { percent: number; bar: string }) {
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
         <p className="text-2xl font-semibold tabular-nums">{Math.round(percent)}%</p>
-        <p className="text-[11px] text-muted-foreground">consumido</p>
+        <p className="text-xs text-muted-foreground">consumido</p>
       </div>
     </div>
   )
@@ -87,7 +87,7 @@ export function MonthOverview({ presupuestado, gastado, mes, anio, gastos }: { p
               className={`flex-1 rounded-sm ${current && day === elapsed ? "bg-chart-2" : day > elapsed ? "bg-muted" : "bg-muted-foreground/25"}`} />
           })}
         </div>
-        <div aria-hidden="true" className="mt-1.5 flex justify-between text-[10px] text-muted-foreground tabular-nums">{labels.map(day => <span key={day}>{day}</span>)}</div>
+        <div aria-hidden="true" className="mt-1.5 flex justify-between text-xs text-muted-foreground tabular-nums">{labels.map(day => <span key={day}>{day}</span>)}</div>
       </div>
     </section>
   )

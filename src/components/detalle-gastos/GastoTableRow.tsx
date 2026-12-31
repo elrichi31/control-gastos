@@ -15,7 +15,7 @@ const EditExpenseDialog = dynamic(() => import('@/components/gastos/EditExpenseD
 
 interface GastoTableRowProps {
   gasto: Expense
-  onDeleteGasto: (id: string) => Promise<void> | void
+  onDeleteGasto: (id: string) => void
   formatMoney: (amount: number) => string
   formatDate: (dateString: string) => string
 }
@@ -85,7 +85,7 @@ export function GastoTableRow({
         >
           <Pencil className="h-4 w-4" />
         </Button>
-        <DeleteExpenseButton descripcion={gasto.descripcion} onConfirm={() => onDeleteGasto(gasto.id.toString())} />
+        <DeleteExpenseButton descripcion={gasto.descripcion} onDelete={() => onDeleteGasto(gasto.id.toString())} />
         </div>
         {showEdit && <EditExpenseDialog expense={gasto} open={showEdit} onOpenChange={setShowEdit} onSaved={() => {}} />}
       </TableCell>

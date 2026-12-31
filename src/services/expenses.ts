@@ -95,10 +95,12 @@ export async function createExpense(expenseData: CreateExpenseData): Promise<Exp
 /**
  * Elimina un gasto por ID
  */
-export async function deleteExpense(id: string | number): Promise<void> {
+export async function deleteExpense(id: string | number, { keepalive = false }: { keepalive?: boolean } = {}): Promise<void> {
   try {
     const response = await fetch(`/api/gastos?id=${id}`, {
       method: 'DELETE',
+      // Deja terminar la petición aunque se cierre la página.
+      keepalive,
       headers: {
         'Content-Type': 'application/json',
       },

@@ -26,29 +26,27 @@ export function GrupoGastos({
 }: GrupoGastosProps) {
   return (
     <div className="border border-border rounded-xl overflow-hidden">
-      <div 
-        className="flex items-center justify-between p-4 bg-muted cursor-pointer hover:bg-muted transition-colors rounded-t-lg"
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        className="flex w-full items-center justify-between p-4 text-left bg-muted hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={() => onToggle(group.key)}
       >
-        <div className="flex items-center gap-3">
+        <span className="flex items-center gap-3">
           {isExpanded ? (
-            <ChevronDown className="w-5 h-5 text-muted-foreground" />
+            <ChevronDown aria-hidden="true" className="w-5 h-5 text-muted-foreground" />
           ) : (
-            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            <ChevronRight aria-hidden="true" className="w-5 h-5 text-muted-foreground" />
           )}
-          <div>
-            <h3 className="font-semibold text-foreground">{group.title}</h3>
-            <p className="text-sm text-muted-foreground">
+          <span>
+            <span className="block font-semibold text-foreground">{group.title}</span>
+            <span className="block text-sm text-muted-foreground">
               {group.gastos.length} gasto{group.gastos.length !== 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-sm font-medium text-foreground tabular-nums">
-            {formatMoney(group.total)}
-          </p>
-        </div>
-      </div>
+            </span>
+          </span>
+        </span>
+        <span className="text-sm font-medium text-foreground tabular-nums">{formatMoney(group.total)}</span>
+      </button>
       
       {isExpanded && (
         <div className="border-t border-border">

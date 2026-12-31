@@ -278,7 +278,7 @@ export function RecurringExpenseList() {
           <div key={tile.label} className="min-w-0 rounded-xl border bg-card px-4 py-3">
             <dt className="text-xs font-medium text-muted-foreground">{tile.label}</dt>
             <dd className="mt-1 truncate text-xl font-semibold tabular-nums">{tile.value}</dd>
-            <p className="truncate text-xs text-muted-foreground">{tile.hint}</p>
+            <dd className="truncate text-xs text-muted-foreground">{tile.hint}</dd>
           </div>
         ))}
       </dl>
@@ -309,7 +309,7 @@ export function RecurringExpenseList() {
                 >
                   <TableCell className="py-2.5 pl-5 font-medium text-foreground">
                     {expense.descripcion}
-                    {describePrecio(expense) && <div className="text-[11px] font-normal text-muted-foreground tabular-nums">{describePrecio(expense)}</div>}
+                    {describePrecio(expense) && <div className="text-xs font-normal text-muted-foreground tabular-nums">{describePrecio(expense)}</div>}
                     {emailStatuses?.[expense.id] && <RecurringEmailIndicator status={emailStatuses[expense.id]} />}
                   </TableCell>
                   <TableCell className="py-2.5 text-muted-foreground whitespace-nowrap">
@@ -326,7 +326,7 @@ export function RecurringExpenseList() {
                   </TableCell>
                   <TableCell className="py-2.5 text-right font-medium text-foreground tabular-nums whitespace-nowrap">
                     {formatMoney(expense.monto)}
-                    <div className="text-[11px] font-normal text-muted-foreground">{formatMoney(costoAnual(expense))}/año</div>
+                    <div className="text-xs font-normal text-muted-foreground">{formatMoney(costoAnual(expense))}/año</div>
                   </TableCell>
                   <TableCell className="py-2.5">
                     <div className="flex justify-center">
@@ -382,12 +382,12 @@ export function RecurringExpenseList() {
                 <div className="min-w-0">
                   <p className="font-medium text-sm text-foreground truncate">{expense.descripcion}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{describeFrecuencia(expense)}</p>
-                  {describePrecio(expense) && <p className="text-[11px] text-muted-foreground tabular-nums">{describePrecio(expense)}</p>}
+                  {describePrecio(expense) && <p className="text-xs text-muted-foreground tabular-nums">{describePrecio(expense)}</p>}
                   {emailStatuses?.[expense.id] && <RecurringEmailIndicator status={emailStatuses[expense.id]} />}
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-sm font-medium text-foreground tabular-nums">{formatMoney(expense.monto)}</span>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">{formatMoney(costoAnual(expense))}/año</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{formatMoney(costoAnual(expense))}/año</p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -454,6 +454,8 @@ export function RecurringExpenseList() {
         open={deleteId !== null}
         onCancel={() => setDeleteId(null)}
         onConfirm={handleDelete}
+        title="¿Eliminar este gasto recurrente?"
+        message={`${expenses.find(e => e.id === deleteId)?.descripcion ?? "Este gasto"} dejará de registrarse solo. Los gastos que ya se registraron se conservan.`}
       />
 
       <ConfirmModal

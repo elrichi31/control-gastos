@@ -109,7 +109,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
             value={filters.filterType}
             onValueChange={handleFilterTypeChange}
           >
-            <SelectTrigger className="w-full sm:w-[180px]">
+            <SelectTrigger aria-label="Tipo de período" className="w-full sm:w-[180px]">
               <SelectValue placeholder="Seleccionar filtro" />
             </SelectTrigger>
             <SelectContent className="bg-card">
@@ -127,7 +127,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               value={filters.year}
               onValueChange={(value) => handleFilterChange("year", value)}
             >
-              <SelectTrigger className="w-[calc(50%-0.375rem)] sm:w-[100px]">
+              <SelectTrigger aria-label="Año" className="w-[calc(50%-0.375rem)] sm:w-[100px]">
                 <SelectValue placeholder="Año" />
               </SelectTrigger>
               <SelectContent>
@@ -145,7 +145,7 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               value={filters.month}
               onValueChange={(value) => handleFilterChange("month", value)}
             >
-              <SelectTrigger className="w-[calc(50%-0.375rem)] sm:w-[140px]">
+              <SelectTrigger aria-label="Mes" className="w-[calc(50%-0.375rem)] sm:w-[140px]">
                 <SelectValue placeholder="Mes" />
               </SelectTrigger>
               <SelectContent>

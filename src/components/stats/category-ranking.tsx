@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useChartTheme, colorParaCategoria } from "@/hooks/useChartTheme"
 import { formatMoney } from "@/lib/utils"
@@ -17,6 +18,8 @@ interface Categoria {
 interface Props {
   categorias: Categoria[]
   concentracion: number
+  /** Detalle de esos gastos; sin enlace la fila es solo informativa. */
+  hrefFor?: (categoria: string) => string | undefined
 }
 
 /**
@@ -24,7 +27,7 @@ interface Props {
  * deja de ser legible, y comparar longitudes es más preciso que comparar
  * ángulos. Además deja sitio para el % y la variación en la misma fila.
  */
-export function CategoryRanking({ categorias, concentracion }: Props) {
+export function CategoryRanking({ categorias, concentracion, hrefFor }: Props) {
   const t = useChartTheme()
   const max = categorias.length > 0 ? categorias[0].total : 0
 
@@ -39,7 +42,7 @@ export function CategoryRanking({ categorias, concentracion }: Props) {
           </p>
         )}
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-1">
         {categorias.length === 0 && (
           <p className="text-sm text-muted-foreground py-6 text-center">Sin gastos en este período.</p>
         )}
@@ -47,8 +50,10 @@ export function CategoryRanking({ categorias, concentracion }: Props) {
           const color = colorParaCategoria(c.nombre, t.serie)
           const sube = c.delta !== null && c.delta > 0
           const relevante = c.delta !== null && Math.abs(c.delta) >= 5
+          const href = hrefFor?.(c.nombre)
           return (
-            <div key={c.nombre}>
+            <div key={c.nombre} className="relative -mx-2 rounded-lg px-2 py-1.5">
+              {href && <Link href={href} aria-label={`Ver gastos de ${c.nombre}: ${formatMoney(c.total)}`} className="absolute inset-0 rounded-lg transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />}
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
                 <span className="text-sm text-foreground truncate">{c.nombre}</span>
                 <span className="flex items-center gap-2 shrink-0">

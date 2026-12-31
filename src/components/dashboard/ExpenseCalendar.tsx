@@ -3,7 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { format, isToday, getDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from "date-fns"
 import { es } from "date-fns/locale"
+import Link from "next/link"
 import { useMemo } from "react"
+import { expensesHref } from "@/lib/expense-filter-state"
 import { toDateWithTime, formatMoney } from "@/lib/utils"
 import { Gasto } from "@/types"
 
@@ -45,8 +47,8 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
   const intensidad = (total: number) => {
     if (total === 0 || maximo === 0) return "bg-muted/40"
     const r = total / maximo
-    if (r > 0.66) return "bg-primary/70"
-    if (r > 0.33) return "bg-primary/45"
+    if (r > 0.66) return "bg-primary/60"
+    if (r > 0.33) return "bg-primary/40"
     return "bg-primary/20"
   }
 
@@ -57,13 +59,13 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
           {format(currentDate, "MMMM yyyy", { locale: es }).replace(/^./, c => c.toUpperCase())}
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          {dias.filter(d => d.count > 0).length} días con gasto este mes
+          {dias.filter(d => d.count > 0).length} días con gasto este mes. Toca uno para ver el detalle.
         </p>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-7 gap-1 mb-1.5">
           {weekDays.map(day => (
-            <div key={day} className="text-center text-[11px] font-medium text-muted-foreground">
+            <div key={day} className="text-center text-xs font-medium text-muted-foreground">
               {day}
             </div>
           ))}
@@ -76,31 +78,29 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
 
           {dias.map(({ date, total, count }) => {
             const esHoy = isToday(date)
+            const dia = format(date, "d 'de' MMMM", { locale: es })
+            const className = `aspect-square rounded-md flex items-center justify-center text-xs transition-colors ${intensidad(total)} ${
+              count > 0 ? "text-foreground" : "text-muted-foreground"
+            } ${esHoy ? "ring-1 ring-primary ring-inset font-semibold text-foreground" : ""}`
+            if (count === 0) return <div key={date.toISOString()} title={dia} className={className}>{format(date, "d")}</div>
+            const detalle = `${dia}: ${formatMoney(total)} en ${count} ${count === 1 ? "gasto" : "gastos"}`
+            const iso = format(date, "yyyy-MM-dd")
             return (
-              <div
-                key={date.toISOString()}
-                title={
-                  count > 0
-                    ? `${format(date, "d 'de' MMMM", { locale: es })}: ${formatMoney(total)} en ${count} ${count === 1 ? "gasto" : "gastos"}`
-                    : format(date, "d 'de' MMMM", { locale: es })
-                }
-                className={`aspect-square rounded-md flex items-center justify-center text-xs transition-colors ${intensidad(total)} ${
-                  esHoy ? "ring-1 ring-primary ring-inset font-semibold text-foreground" : "text-muted-foreground"
-                }`}
-              >
+              <Link key={date.toISOString()} href={expensesHref({ from: iso, to: iso })} title={detalle} aria-label={`Ver gastos del ${detalle}`}
+                className={`${className} hover:ring-2 hover:ring-inset hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
                 {format(date, "d")}
-              </div>
+              </Link>
             )
           })}
         </div>
 
         {/* Leyenda de intensidad, como en un heatmap de contribuciones */}
-        <div className="flex items-center justify-end gap-1.5 mt-4 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-end gap-1.5 mt-4 text-xs text-muted-foreground">
           <span>Menos</span>
           <span className="w-3 h-3 rounded-sm bg-muted/40" />
           <span className="w-3 h-3 rounded-sm bg-primary/20" />
-          <span className="w-3 h-3 rounded-sm bg-primary/45" />
-          <span className="w-3 h-3 rounded-sm bg-primary/70" />
+          <span className="w-3 h-3 rounded-sm bg-primary/40" />
+          <span className="w-3 h-3 rounded-sm bg-primary/60" />
           <span>Más</span>
         </div>
       </CardContent>

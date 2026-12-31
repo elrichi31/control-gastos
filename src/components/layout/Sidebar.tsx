@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
+import { flushPendingDeletes } from "@/lib/pending-deletes"
 import { clearPrivateCaches } from "@/lib/pwa/cache-policy"
 import { Home, Calculator, BarChart3, Receipt, LogOut, Repeat, Plug, Mail, PanelLeft, X, type LucideIcon } from "lucide-react"
 import { BethaLogo } from "@/components/brand/BethaLogo"
@@ -57,6 +58,7 @@ export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onToggleCollap
 	const collapsed = !isMobile && isCollapsed
 
 	const handleLogout = async () => {
+		await flushPendingDeletes()
 		await clearPrivateCaches()
 		await signOut({ callbackUrl: "/auth/login", redirect: true })
 	}
@@ -82,7 +84,7 @@ export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onToggleCollap
 				{navSections.map((section, i) => (
 					<div key={section.items[0].href} className={cn(i > 0 && "mt-3 border-t border-sidebar-border pt-3")}>
 						{section.title && !collapsed && (
-							<p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-sidebar-muted/80">{section.title}</p>
+							<p className="px-2.5 pb-1.5 text-xs font-medium uppercase tracking-wider text-sidebar-muted">{section.title}</p>
 						)}
 						{section.items.map(({ name, href, icon: Icon, action }) => {
 							const isActive = pathname === href || pathname?.startsWith(href + "/")
@@ -136,13 +138,13 @@ export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onToggleCollap
 					)}
 				</div>
 				<div className={cn("mt-2 flex items-center gap-2.5 rounded-lg border border-sidebar-border bg-card p-2", collapsed && "flex-col p-1.5")}>
-					<div className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
+					<div className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
 						{initials(session?.user?.name)}
 					</div>
 					{!collapsed && (
 						<div className="min-w-0 flex-1 leading-tight">
 							<p className="truncate text-[13px] font-medium text-foreground">{session?.user?.name ?? "—"}</p>
-							<p className="truncate text-[11px] text-sidebar-muted">{session?.user?.email}</p>
+							<p className="truncate text-xs text-sidebar-muted">{session?.user?.email}</p>
 						</div>
 					)}
 					<button

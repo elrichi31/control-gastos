@@ -19,9 +19,11 @@ import { fetchPresupuestoCategorias } from "@/services/budget"
 import { budgetCrossing, categoryUsage } from "@/lib/month-planning"
 import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
 import { useRemoteMutation, useCachedRead, type CachedRead } from "@/hooks/useRemoteData"
+import { isOffline } from "@/hooks/useOnline"
 import { queryKeys } from "@/lib/query/client"
-import { predictExpenseSelection, resolveExpenseSelection, type SuggestionHistory } from "@/lib/expense-suggestions"
+import { frequentExpenses, predictExpenseSelection, resolveExpenseSelection, type SuggestionHistory } from "@/lib/expense-suggestions"
 
+const NONE: never[] = []
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]
 const pill = (active: boolean) => `inline-flex shrink-0 whitespace-nowrap min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-ring ${active ? 'border-primary bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary' : 'border-input bg-card text-muted-foreground hover:border-muted-foreground/50 hover:bg-accent hover:text-foreground'}`
 
@@ -51,8 +53,8 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
   const [submitError, setSubmitError] = useState<string | null>(null)
   const read = useCachedRead()
   const catalogs = useExpenseCatalogs()
-  const categories = catalogs.data?.categories ?? []
-  const paymentMethods = catalogs.data?.paymentMethods ?? []
+  const categories = catalogs.data?.categories ?? NONE
+  const paymentMethods = catalogs.data?.paymentMethods ?? NONE
   const optionsLoading = catalogs.isPending
   const optionsError = catalogs.error?.message ?? null
   const loadOptions = () => catalogs.refetch()
@@ -62,6 +64,12 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
 
   const suggestion = useMemo(() => predictExpenseSelection(formData.description, history, categories, paymentMethods), [formData.description, history, categories, paymentMethods])
   const selection = resolveExpenseSelection(formData, suggestion)
+  const frequent = useMemo(() => frequentExpenses(history, categories, paymentMethods, today()), [history, categories, paymentMethods])
+  const applyFrequent = (item: (typeof frequent)[number]) => {
+    // Un monto ya escrito se respeta: es el dato que más cambia de una vez a otra.
+    setFormData(previous => ({ ...previous, description: item.descripcion, amount: previous.amount || String(item.monto), categoryId: item.categoryId, paymentMethodId: item.paymentMethodId }))
+    setErrors({})
+  }
   const suggestedCategory = !formData.categoryId && Boolean(suggestion.categoryId)
   const suggestedPayment = !formData.paymentMethodId && Boolean(suggestion.paymentMethodId)
 
@@ -127,7 +135,7 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
       await create.mutateAsync({ descripcion: formData.description.trim(), monto: saved.total, categoria_id: parseInt(selection.categoryId), fecha: formData.date, metodo_pago_id: parseInt(selection.paymentMethodId), is_recurrent: false, tags: withForeignTag(tags, foreignTax), impuesto_exterior: storedForeignTax(amount, foreignTax) })
     } catch (error) {
       console.error("Error al agregar gasto:", error)
-      setSubmitError("No se pudo guardar el gasto. Tus datos siguen aquí; vuelve a intentar.")
+      setSubmitError(isOffline() ? "Sin conexión. Tus datos siguen aquí; guárdalo cuando vuelva internet." : "No se pudo guardar el gasto. Tus datos siguen aquí; vuelve a intentar.")
       return
     } finally {
       submitting.current = false
@@ -155,6 +163,13 @@ export function ExpenseForm({ history = [], expenses = [], onSuccess, onCancel, 
 
         <div className="flex min-h-0 flex-1 flex-col">
           <div data-expense-scroll-area="" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:space-y-5 sm:py-5 sm:px-7">
+            {frequent.length > 0 && !formData.description && <div className="min-w-0 space-y-2">
+              <p id="frequent-label" className="text-xs font-medium text-muted-foreground">Repetir uno frecuente</p>
+              <HorizontalScroll role="group" aria-labelledby="frequent-label" className="-mx-1 flex flex-nowrap gap-2 px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {frequent.map(item => <button key={item.descripcion} type="button" onClick={() => applyFrequent(item)} className={pill(false)}>{item.descripcion}<span className="tabular-nums text-foreground">{formatMoney(item.monto)}</span></button>)}
+              </HorizontalScroll>
+            </div>}
+
             <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
               <div className="min-w-0 space-y-2">
                 <FieldLabel htmlFor="amount">{foreignTax.enabled ? 'Precio sin impuestos' : 'Monto'}</FieldLabel>
