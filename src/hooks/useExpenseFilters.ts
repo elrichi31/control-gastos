@@ -32,6 +32,9 @@ export function useExpenseFilters(gastos: Expense[], userId?: string) {
   const handleFilterChange = (key: keyof FilterOptions, value: string) => {
     updateFilters({ ...filters, [key]: value })
   }
+  /** Encabezado de la tabla: la misma columna invierte el orden; otra empieza por lo más útil. */
+  const toggleSort = (sortBy: FilterOptions['sortBy']) => updateFilters({ ...filters, sortBy, sortOrder: filters.sortBy === sortBy
+    ? (filters.sortOrder === 'desc' ? 'asc' : 'desc') : sortBy === 'date' || sortBy === 'amount' ? 'desc' : 'asc' })
   const clearFilters = (dateRange: FilterOptions['dateRange'] = 'current-month') => {
     updateFilters({ ...initialFilters, dateRange })
   }
@@ -154,6 +157,7 @@ export function useExpenseFilters(gastos: Expense[], userId?: string) {
     showAdvancedFilters,
     activeFiltersCount,
     handleFilterChange,
+    toggleSort,
     clearFilters,
     setShowAdvancedFilters
   }

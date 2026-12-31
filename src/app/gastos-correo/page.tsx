@@ -19,7 +19,7 @@ import { useRemoteQuery, useRemoteMutation } from '@/hooks/useRemoteData'
 import { queryKeys } from '@/lib/query/client'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidateExpenseData } from '@/lib/query/client'
-import { formatMoney } from '@/lib/utils'
+import { formatDate, formatMoney } from '@/lib/utils'
 import { acceptEmailImports, fetchEmailImportPage, saveEmailAlias, syncEmailImport, updateEmailImport } from '@/services/email-import'
 import type { Candidate } from '@/lib/email-matches'
 import styles from './review.module.css'
@@ -202,7 +202,7 @@ export default function EmailExpensesPage() {
         !loadError && <div className="flex min-h-48 items-center justify-center gap-2 text-sm" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Cargando movimientos…</div>
       ) : <Tabs value={tab} onValueChange={value => goTo(value as Tab)} className="lg:fill-y">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <TabsList aria-label="Clasificación de movimientos" className="grid h-auto w-full grid-cols-3 sm:w-auto">
+          <TabsList aria-label="Clasificación de movimientos" className="grid h-auto w-full grid-cols-3 sm:h-auto sm:w-auto">
             {([['nuevos', 'Nuevos'], ['duplicados', 'Duplicados'], ['recibidos', 'Recibidos']] as const).map(([value, label]) => (
               <TabsTrigger key={value} value={value} data-review-tab className="min-h-10 min-w-0 gap-1.5 px-2 text-xs sm:px-3 sm:text-[13px]"><span>{label}</span><span className="rounded bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{tabCount(value)}</span></TabsTrigger>
             ))}
@@ -216,9 +216,9 @@ export default function EmailExpensesPage() {
         {(['nuevos', 'duplicados', 'recibidos'] as const).map(value => <TabsContent key={value} value={value} className="mt-0 lg:fill-y">
           {value === tab && <>
             {tab === 'nuevos' && rows.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-2">
-              <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-2.5 text-[13px] sm:min-h-9"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label="Seleccionar todos los nuevos visibles" checked={allSelected} disabled={syncing} onChange={() => setSelected(prev => { const next = new Set(prev); visibleNew.forEach(p => allSelected ? next.delete(p.id) : next.add(p.id)); return next })} />{chosen.length ? `${chosen.length} seleccionados · ${formatMoney(total)}` : 'Seleccionar visibles'}</label>
-              <Button size="sm" disabled={syncing || !chosen.length || chosen.some(p => !canAccept(p))} onClick={() => aceptar(chosen)}>Aceptar selección</Button>
-              <Button size="sm" variant="outline" disabled={syncing || !chosen.length} onClick={() => chosen.forEach(descartar)}>Descartar selección</Button>
+              <label className="mr-auto flex min-h-11 max-sm:w-full cursor-pointer items-center gap-2.5 text-[13px] sm:min-h-9"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label="Seleccionar todos los nuevos visibles" checked={allSelected} disabled={syncing} onChange={() => setSelected(prev => { const next = new Set(prev); visibleNew.forEach(p => allSelected ? next.delete(p.id) : next.add(p.id)); return next })} />{chosen.length ? `${chosen.length} seleccionados · ${formatMoney(total)}` : 'Seleccionar visibles'}</label>
+              <Button size="sm" className="max-sm:flex-1" disabled={syncing || !chosen.length || chosen.some(p => !canAccept(p))} onClick={() => aceptar(chosen)}>Aceptar selección</Button>
+              <Button size="sm" variant="outline" className="max-sm:flex-1" disabled={syncing || !chosen.length} onClick={() => chosen.forEach(descartar)}>Descartar selección</Button>
             </div>}
             {!rows.length && loading ? <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Cargando…</div> : !rows.length ? <Empty title={search ? 'Sin coincidencias' : inFlight ? 'Guardando tus decisiones' : gruposEmpty(tab)} text={search ? 'Prueba con otra descripción, fecha o banco.' : inFlight ? 'Puedes cambiar de clasificación mientras terminan de guardarse.' : 'Los movimientos de esta clasificación aparecerán aquí.'} /> : (
               <div key={`${tab}-${page}`} className={`${styles.wrap} transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}><table className={styles.table} data-classification={tab}>
@@ -233,7 +233,7 @@ export default function EmailExpensesPage() {
                     <td data-label="Movimiento" className={styles.movement}>
                       <p className="font-medium text-foreground break-words">{tab === 'nuevos' ? saveAs(p) || 'Sin nombre' : p.descripcion}</p>
                       {tab === 'nuevos' ? (saveAs(p).trim() !== (p.descripcion_original ?? p.descripcion) && <p className="mt-1 break-words text-xs text-muted-foreground">{p.descripcion_original ?? p.descripcion}</p>) : p.alias && <p className="mt-1 break-words text-xs text-muted-foreground">{p.descripcion_original}</p>}
-                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span className="tabular-nums">{p.fecha}</span><span className="rounded-md border bg-muted/50 px-1.5 text-[11px] leading-4">{p.origen}</span>{tab === 'nuevos' && exterior(p).enabled && <span className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 text-[11px] leading-4 text-foreground"><Globe className="h-3 w-3" aria-hidden="true" />Exterior</span>}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span className="tabular-nums">{formatDate(p.fecha)}</span><span className="rounded-md border bg-muted/50 px-1.5 text-[11px] leading-4">{p.origen}</span>{tab === 'nuevos' && exterior(p).enabled && <span className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 text-[11px] leading-4 text-foreground"><Globe className="h-3 w-3" aria-hidden="true" />Exterior</span>}</p>
                       {tab === 'nuevos' && !validDescription(p) && <p className="mt-1 text-xs text-destructive">Escribe un nombre de entre 1 y 200 caracteres.</p>}
                       {errors.get(p.id) && <p className="mt-2 text-xs text-destructive" role="alert">{errors.get(p.id)}</p>}
                     </td>

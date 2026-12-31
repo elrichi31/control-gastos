@@ -59,11 +59,9 @@ export function PresupuestoGrid({
         anio={selectedYear}
       />
 
-      <BudgetMonthlyChart monthlyData={monthlyData} activeMonths={activeMonths} year={selectedYear} />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-      {/* Meses activos */}
-      {ordenados.map((month) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+      {/* El más reciente primero: es el que se abre a diario */}
+      {[...ordenados].reverse().map((month) => {
         const data = monthlyData[month.value] || {
           total: 0,
           expenses: 0,
@@ -92,6 +90,8 @@ export function PresupuestoGrid({
         />
       )}
       </div>
+
+      <BudgetMonthlyChart monthlyData={monthlyData} activeMonths={activeMonths} year={selectedYear} />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Receipt } from 'lucide-react'
 import type { Expense } from '@/services/expenses'
 import { GrupoGastos } from './GrupoGastos'
+import type { ExpenseSort } from './ExpenseTableHead'
 import type { GastoGroup } from '../../hooks/useGastosGrouping'
 
 interface VistaAgrupadaProps {
@@ -15,6 +16,7 @@ interface VistaAgrupadaProps {
   formatDate: (dateString: string) => string
   onDeleteGasto: (id: string) => void
   onToggleGroup: (groupTitle: string) => void
+  sort?: ExpenseSort
 }
 
 export function VistaAgrupada({ 
@@ -25,7 +27,8 @@ export function VistaAgrupada({
   formatMoney, 
   formatDate, 
   onDeleteGasto,
-  onToggleGroup
+  onToggleGroup,
+  sort
 }: VistaAgrupadaProps) {
   return (
     <Card className="bg-card border-border lg:fill-y">
@@ -59,6 +62,7 @@ export function VistaAgrupada({
                 formatMoney={formatMoney}
                 formatDate={formatDate}
                 onDeleteGasto={onDeleteGasto}
+                sort={sort}
               />
             ))}
           </div>

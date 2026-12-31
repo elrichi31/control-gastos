@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Expense } from '@/services/expenses'
 import { useGastosGrouping } from '../../hooks/useGastosGrouping'
+import type { ExpenseSort } from './ExpenseTableHead'
 import { VistaSinAgrupar } from './VistaSinAgrupar'
 import { VistaAgrupada } from './VistaAgrupada'
 
@@ -18,6 +19,7 @@ interface ListaGastosAgrupadosProps {
   formatDate: (dateString: string) => string
   onDeleteGasto: (id: string) => void
   groupBy: "none" | "day" | "week" | "month"
+  sort?: ExpenseSort
 }
 
 export function ListaGastosAgrupados({ 
@@ -28,7 +30,8 @@ export function ListaGastosAgrupados({
   formatMoney, 
   formatDate, 
   onDeleteGasto,
-  groupBy 
+  groupBy,
+  sort
 }: ListaGastosAgrupadosProps) {
   
   const { groupedGastos, expandedGroups, toggleGroup } = useGastosGrouping(gastos, groupBy)
@@ -51,6 +54,7 @@ export function ListaGastosAgrupados({
         formatMoney={formatMoney}
         formatDate={formatDate}
         onDeleteGasto={onDeleteGasto}
+      sort={sort}
       />
     )
   }
@@ -65,6 +69,7 @@ export function ListaGastosAgrupados({
       formatMoney={formatMoney}
       formatDate={formatDate}
       onDeleteGasto={onDeleteGasto}
+      sort={sort}
       onToggleGroup={toggleGroup}
     />
   )

@@ -28,12 +28,16 @@ export default function ConnectionsPage() {
     <PageShell>
       <PageTitle customTitle="Conexiones - BethaSpend" />
       <PageHeader title="Conexiones" description="Estado del servidor MCP y autorizaciones de tu cuenta."
-        actions={<Button variant="outline" size="sm" disabled={loading} onClick={refresh}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />Actualizar</Button>} />
-      <div className="max-w-2xl space-y-4">
+        actions={<Button variant="outline" size="sm" disabled={loading} onClick={refresh}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />Actualizar</Button>} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
         {loading ? <div className="h-48 animate-pulse rounded-xl border bg-card" role="status" aria-label="Consultando estado MCP" /> : status ? <McpStatusCard status={status} onCopy={copyUrl} onChanged={refresh} /> : <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">{error}</div>}
         {copyMessage && <p className="mt-3 text-xs text-muted-foreground" role="status">{copyMessage}</p>}
-        <SessionSecurity />
-        <DeleteAccount />
+        </div>
+        <div className="space-y-4">
+          <SessionSecurity />
+          <DeleteAccount />
+        </div>
       </div>
     </PageShell>
   )

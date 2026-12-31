@@ -1,8 +1,9 @@
 'use client'
 
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody } from "@/components/ui/table"
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
+import { ExpenseTableHead, type ExpenseSort } from './ExpenseTableHead'
 import { GastoCard } from './GastoCard'
 import { GastoTableRow } from './GastoTableRow'
 import type { GastoGroup } from '../../hooks/useGastosGrouping'
@@ -14,6 +15,7 @@ interface GrupoGastosProps {
   formatMoney: (amount: number) => string
   formatDate: (dateString: string) => string
   onDeleteGasto: (id: string) => void
+  sort?: ExpenseSort
 }
 
 export function GrupoGastos({ 
@@ -22,7 +24,8 @@ export function GrupoGastos({
   onToggle,
   formatMoney, 
   formatDate, 
-  onDeleteGasto
+  onDeleteGasto,
+  sort
 }: GrupoGastosProps) {
   return (
     <div className="border border-border rounded-xl overflow-hidden">
@@ -53,16 +56,7 @@ export function GrupoGastos({
           {/* Vista de tabla para desktop */}
           <div className="hidden lg:block">
             <Table>
-              <TableHeader>
-                <TableRow className="border-border hover:bg-transparent dark:hover:bg-transparent">
-                  <TableHead className="px-4 py-3 text-muted-foreground">Descripción</TableHead>
-                  <TableHead className="px-3 py-3 text-muted-foreground">Categoría</TableHead>
-                  <TableHead className="px-3 py-3 text-muted-foreground">Método de Pago</TableHead>
-                  <TableHead className="px-3 py-3 text-muted-foreground">Fecha</TableHead>
-                  <TableHead className="px-3 py-3 text-right text-muted-foreground">Monto</TableHead>
-                  <TableHead className="px-3 py-3 text-center text-muted-foreground">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
+              <ExpenseTableHead sort={sort} />
               <TableBody>
                 {group.gastos.map((gasto) => (
                   <GastoTableRow

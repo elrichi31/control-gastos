@@ -1,9 +1,10 @@
 'use client'
 
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody } from "@/components/ui/table"
 import { Receipt } from 'lucide-react'
 import type { Expense } from '@/services/expenses'
+import { ExpenseTableHead, type ExpenseSort } from './ExpenseTableHead'
 import { GastoCard } from './GastoCard'
 import { GastoTableRow } from './GastoTableRow'
 
@@ -13,6 +14,7 @@ interface VistaSinAgruparProps {
   formatMoney: (amount: number) => string
   formatDate: (dateString: string) => string
   onDeleteGasto: (id: string) => void
+  sort?: ExpenseSort
 }
 
 export function VistaSinAgrupar({ 
@@ -20,7 +22,8 @@ export function VistaSinAgrupar({
   activeFiltersCount, 
   formatMoney, 
   formatDate, 
-  onDeleteGasto
+  onDeleteGasto,
+  sort
 }: VistaSinAgruparProps) {
   return (
     <Card className="overflow-hidden lg:fill-y">
@@ -43,16 +46,7 @@ export function VistaSinAgrupar({
             {/* Vista de tabla para desktop */}
             <div className="hidden lg:fill-y">
               <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent dark:hover:bg-transparent">
-                    <TableHead className="px-4 py-3 text-muted-foreground">Descripción</TableHead>
-                    <TableHead className="px-3 py-3 text-muted-foreground">Categoría</TableHead>
-                    <TableHead className="px-3 py-3 text-muted-foreground">Método de Pago</TableHead>
-                    <TableHead className="px-3 py-3 text-muted-foreground">Fecha</TableHead>
-                    <TableHead className="px-3 py-3 text-right text-muted-foreground">Monto</TableHead>
-                    <TableHead className="px-3 py-3 text-center text-muted-foreground">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
+                <ExpenseTableHead sort={sort} />
                 <TableBody>
                   {gastos.map((gasto) => (
                     <GastoTableRow

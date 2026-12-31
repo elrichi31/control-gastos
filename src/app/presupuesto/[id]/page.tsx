@@ -147,12 +147,12 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-foreground">
-              ¿Eliminar gasto?
+              ¿Eliminar gasto previsto?
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground">
-              ¿Seguro que quieres eliminar el gasto <span className="font-semibold text-foreground">{budgetData.expenseToDelete?.descripcion}</span>? Esta acción no se puede deshacer.
+              ¿Seguro que quieres quitar <span className="font-semibold text-foreground">{budgetData.expenseToDelete?.descripcion}</span> del presupuesto? Tus gastos reales no cambian.
             </p>
           </div>
           <div className="flex gap-3 pt-2">

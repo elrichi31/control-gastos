@@ -18,7 +18,7 @@ export function EmptyMonths({ allMonths, isOpen, setIsOpen, onAdd }: EmptyMonths
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
           <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4" />
             Agregar primer mes
           </Button>
         </DialogTrigger>

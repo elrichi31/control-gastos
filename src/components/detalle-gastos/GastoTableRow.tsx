@@ -7,7 +7,8 @@ import { DeleteExpenseButton } from '@/components/gastos/DeleteExpenseButton'
 import { TableCell, TableRow } from "@/components/ui/table"
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Pencil, Receipt, CreditCard, Calendar } from 'lucide-react'
+import { Pencil } from 'lucide-react'
+import { paymentIcon } from '@/lib/expense-icons'
 import type { Expense } from '@/services/expenses'
 
 // Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
@@ -27,55 +28,43 @@ export function GastoTableRow({
   formatDate
 }: GastoTableRowProps) {
   const [showEdit, setShowEdit] = useState(false)
-  const getPaymentMethodIcon = (metodo: string) => {
-    switch (metodo?.toLowerCase()) {
-      case 'tarjeta de débito':
-      case 'tarjeta de crédito':
-        return <CreditCard className="h-4 w-4" />
-      case 'efectivo':
-        return <Receipt className="h-4 w-4" />
-      case 'transferencia':
-        return <Calendar className="h-4 w-4" />
-      default:
-        return <CreditCard className="h-4 w-4" />
-    }
-  }
+  const PaymentIcon = paymentIcon(gasto.metodo_pago?.nombre ?? '')
 
   return (
     <TableRow>
-      <TableCell className="font-medium px-4 py-3 w-[180px] min-w-[180px]">
-        <div 
-          className="text-sm break-words pr-2 text-foreground"
-          title={gasto.descripcion}
+      <TableCell className="font-medium px-4 py-1.5 w-[180px] min-w-[180px]">
+        <button
+          type="button"
+          onClick={() => setShowEdit(true)}
+          title="Editar gasto"
+          className="rounded-sm pr-2 text-left text-sm break-words text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {gasto.descripcion}
-        </div>
+        </button>
         <ExpenseTags tags={gasto.tags} />
       </TableCell>
-      <TableCell className="px-3 py-3 w-[140px] min-w-[140px]">
+      <TableCell className="px-3 py-1.5 w-[140px] min-w-[140px]">
         <CategoryBadge name={gasto.categoria?.nombre} fallback="Otros" />
       </TableCell>
-      <TableCell className="px-3 py-3 w-[150px] min-w-[150px]">
+      <TableCell className="px-3 py-1.5 w-[150px] min-w-[150px]">
         <div className="flex items-center gap-2 min-w-0 text-muted-foreground">
-          <div className="flex-shrink-0">
-            {getPaymentMethodIcon(gasto.metodo_pago?.nombre || '')}
-          </div>
+          <PaymentIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="text-xs truncate">
             {gasto.metodo_pago?.nombre || 'Sin método'}
           </span>
         </div>
       </TableCell>
-      <TableCell className="px-3 py-3 w-[100px] min-w-[100px]">
+      <TableCell className="px-3 py-1.5 w-[100px] min-w-[100px]">
         <span className="text-xs whitespace-nowrap text-muted-foreground">
           {formatDate(gasto.fecha)}
         </span>
       </TableCell>
-      <TableCell className="text-right font-medium text-foreground tabular-nums px-3 py-3 w-[100px] min-w-[100px]">
+      <TableCell className="text-right font-medium text-foreground tabular-nums px-3 py-1.5 w-[100px] min-w-[100px]">
         <span className="text-sm whitespace-nowrap">
           {formatMoney(gasto.monto)}
         </span>
       </TableCell>
-      <TableCell className="text-center px-3 py-3 w-[100px] min-w-[100px]">
+      <TableCell className="text-center px-3 py-1.5 w-[100px] min-w-[100px]">
         <div className="flex items-center justify-center gap-1">
         <Button
           size="icon-sm"
