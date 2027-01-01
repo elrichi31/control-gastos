@@ -230,6 +230,16 @@ Authorization: Bearer <access_token_actual>
 
 ## 2) Catálogos
 
+### Categorías y métodos de pago propios
+
+Requiere `20261021_custom_catalogs.sql` (sin ella los `GET` devuelven solo el catálogo compartido y las escrituras responden 503). Los `GET` exigen sesión y traen lo compartido más lo propio, marcado con `propia: true`. Igual para `/api/categorias` y `/api/metodos_pago`:
+
+- `POST` `{ "nombre" }` (1 a 40 caracteres): crea una propia. 409 si el nombre ya existe, sin distinguir tildes ni mayúsculas.
+- `PUT /:id` `{ "nombre" }`: renombra una propia. 404 si es compartida o ajena.
+- `DELETE /:id`: elimina una propia sin uso. Si tiene datos responde 409 con `en_uso: { gastos, recurrentes, presupuestos }`; con `?mover_a=ID` los pasa a otra y la elimina en una sola transacción. Enviar `Content-Type: application/json` aunque no lleve cuerpo.
+
+Un trigger impide guardar gastos, recurrentes o presupuestos con la categoría o el método de otra persona (400 en `/api/gastos`).
+
 ### `GET /api/categorias`
 
 **Qué hace**

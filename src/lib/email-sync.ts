@@ -1,3 +1,4 @@
+import { readCatalog } from '@/lib/catalog'
 import { ImapFlow } from 'imapflow'
 import { simpleParser } from 'mailparser'
 import type { createServiceClient } from '@/lib/database/service'
@@ -22,8 +23,8 @@ export const isMissingMigration = (code?: string) => code === '42P01' || code ==
 /** Lee el correo desde `since` y guarda los movimientos nuevos como pendientes. No crea gastos. */
 export async function syncYahoo(supabase: Db, userId: string, since: Date): Promise<SyncResult> {
   const [categorias, metodos, historial, vistos] = await Promise.all([
-    supabase.from('categoria').select('id, nombre'),
-    supabase.from('metodo_pago').select('id, nombre'),
+    readCatalog(supabase, 'categoria', userId),
+    readCatalog(supabase, 'metodo_pago', userId),
     supabase.from('gasto').select('descripcion, categoria_id, metodo_pago_id').eq('user_id', userId).order('id', { ascending: false }).limit(500),
     supabase.from('correo_consumo').select('email_message_id').eq('user_id', userId).gte('fecha', since.toISOString().slice(0, 10)),
   ])
@@ -31,7 +32,8 @@ export async function syncYahoo(supabase: Db, userId: string, since: Date): Prom
   if (readError) return { ok: false, status: 500, error: 'read', db: true, code: readError.code }
 
   const cats = categorias.data ?? []
-  const pays = metodos.data ?? []
+  // Lo propio al final: "Tarjeta de crédito Visa" no debe desplazar al método genérico que se elige por palabra.
+  const pays = [...(metodos.data ?? [])].sort((a, b) => Number(a.propia) - Number(b.propia))
   const catByName = new Map(cats.map(c => [normalizeName(c.nombre), c.id as number]))
   const fallbackCat = catByName.get('otros') ?? cats[0]?.id
   const payFor = (kind: PaymentKind) => {
@@ -107,7 +109,8 @@ export async function syncYahoo(supabase: Db, userId: string, since: Date): Prom
 
   if (askJev.length) {
     // Solo el nombre del comercio sale hacia TypeSafe; nunca montos ni transferencias a personas.
-    const jev = await categorizeWithJev(askJev.map(i => rows[i].descripcion as string), cats)
+    // Las categorías propias tampoco salen: se aprenden del historial.
+    const jev = await categorizeWithJev(askJev.map(i => rows[i].descripcion as string), cats.filter(c => !c.propia))
     for (const i of askJev) rows[i].categoria_id = jev.get(rows[i].descripcion as string) ?? fallbackCat
   }
   if (rows.length) {

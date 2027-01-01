@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Home, Calculator, BarChart3, ChevronDown, Receipt, Repeat, Plug, Mail, Search, TrendingUp, X, type LucideIcon } from "lucide-react"
+import { Home, Calculator, BarChart3, ChevronDown, Receipt, Repeat, Plug, Mail, Search, Tags, TrendingUp, X, type LucideIcon } from "lucide-react"
 import { BethaLogo } from "@/components/brand/BethaLogo"
 import { BethaMark } from "@/components/brand/BethaMark"
 import { AccountMenu } from "@/components/layout/AccountMenu"
@@ -41,6 +41,7 @@ export const navSections: { title: string; items: (NavPage | NavGroup)[] }[] = [
 				],
 			},
 			{ name: "Presupuesto", href: "/presupuesto", icon: Calculator },
+			{ name: "Categorías y pagos", href: "/categorias", icon: Tags },
 		],
 	},
 	{

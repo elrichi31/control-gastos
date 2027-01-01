@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { ChipsSkeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ChipGroup, FieldLabel } from "@/components/gastos/ExpenseFields"
+import { CatalogLabel, ChipGroup, FieldLabel } from "@/components/gastos/ExpenseFields"
 import { ForeignTaxField } from "@/components/gastos/ForeignTaxField"
 import { createRecurringExpense } from "@/services/recurring-expenses"
 import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
@@ -220,13 +220,13 @@ export function RecurringExpenseForm({ expense, onSave, onSuccess, onCancel, onS
           </>}
           {ready && <>
             <div className="min-w-0 space-y-2">
-              <FieldLabel id="rec-category-label">Categoría</FieldLabel>
+              <CatalogLabel id="rec-category-label" kind="categoria" onCreated={categoryId => change({ categoryId })}>Categoría</CatalogLabel>
               <ChipGroup id="rec-categoryId" labelledBy="rec-category-label" value={formData.categoryId} invalid={Boolean(errors.categoryId)} describedBy={describedBy("categoryId")} onChange={categoryId => change({ categoryId })}
                 options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />
               {fieldError("categoryId")}
             </div>
             <div className="min-w-0 space-y-2">
-              <FieldLabel id="rec-payment-label">Método de pago</FieldLabel>
+              <CatalogLabel id="rec-payment-label" kind="metodo_pago" onCreated={paymentMethodId => change({ paymentMethodId })}>Método de pago</CatalogLabel>
               <ChipGroup id="rec-paymentMethodId" labelledBy="rec-payment-label" value={formData.paymentMethodId} invalid={Boolean(errors.paymentMethodId)} describedBy={describedBy("paymentMethodId")} onChange={paymentMethodId => change({ paymentMethodId })}
                 options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />
               {fieldError("paymentMethodId")}

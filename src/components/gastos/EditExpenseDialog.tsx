@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ChipsSkeleton } from "@/components/ui/skeleton"
-import { ChipGroup, DateShortcuts, FieldLabel } from "@/components/gastos/ExpenseFields"
+import { CatalogLabel, ChipGroup, DateShortcuts, FieldLabel } from "@/components/gastos/ExpenseFields"
 import { ExpenseTagsField } from "@/components/gastos/ExpenseTags"
 import { ForeignTaxField } from "@/components/gastos/ForeignTaxField"
 import { FOREIGN_EXPENSE_TAG, computeForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from "@/lib/foreign-tax"
@@ -151,13 +151,13 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
               </>}
               {optionsReady && <>
                 <div className="min-w-0 space-y-2">
-                  <FieldLabel id="edit-category-label">Categoría</FieldLabel>
+                  <CatalogLabel id="edit-category-label" kind="categoria" onCreated={value => change("categoryId", value)}>Categoría</CatalogLabel>
                   <ChipGroup id="edit-categoryId" labelledBy="edit-category-label" value={formData.categoryId} onChange={value => change("categoryId", value)} invalid={Boolean(errors.categoryId)} describedBy={errors.categoryId ? "edit-categoryId-error" : undefined}
                     options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />
                   {fieldError("categoryId")}
                 </div>
                 <div className="min-w-0 space-y-2">
-                  <FieldLabel id="edit-payment-label">Método de pago</FieldLabel>
+                  <CatalogLabel id="edit-payment-label" kind="metodo_pago" onCreated={value => change("paymentMethodId", value)}>Método de pago</CatalogLabel>
                   <ChipGroup id="edit-paymentMethodId" labelledBy="edit-payment-label" value={formData.paymentMethodId} onChange={value => change("paymentMethodId", value)} invalid={Boolean(errors.paymentMethodId)} describedBy={errors.paymentMethodId ? "edit-paymentMethodId-error" : undefined}
                     options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />
                   {fieldError("paymentMethodId")}
