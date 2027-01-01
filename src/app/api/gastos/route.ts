@@ -17,6 +17,8 @@ const EXPENSE_COLUMNS = `
       tags,
       categoria (id, nombre),
       metodo_pago (id, nombre)`;
+// Id inexistente, o de otra persona (trigger check_catalog_owner).
+const unknownCatalog = (error: { code?: string }) => error.code === '23503' ? NextResponse.json({ error: 'La categoría o el método de pago ya no existe. Elige otro.' }, { status: 400 }) : null;
 // Sin la migración 20261015 la columna no existe: se reintenta sin ella en vez de romper la app.
 const columns = (withTax: boolean) => withTax ? `${EXPENSE_COLUMNS}, impuesto_exterior` : EXPENSE_COLUMNS;
 const omitTax = <T extends Record<string, unknown>>(row: T) => { const copy: Record<string, unknown> = { ...row }; delete copy.impuesto_exterior; return copy as T };
@@ -90,6 +92,8 @@ export async function POST(request: Request) {
   if (foreignTax && isMissingColumnError(error)) ({ data, error } = await insert(omitTax(row)));
 
   if (error) {
+    const unknown = unknownCatalog(error);
+    if (unknown) return unknown;
     console.error('❌ Error al insertar gasto:', error);
     return NextResponse.json({ error: 'Error al insertar el gasto' }, { status: 500 });
   }
@@ -146,6 +150,8 @@ export async function PUT(request: Request) {
     if (error.code === 'PGRST116') {
       return NextResponse.json({ error: 'Gasto no encontrado.' }, { status: 404 });
     }
+    const unknown = unknownCatalog(error);
+    if (unknown) return unknown;
     console.error('Error al actualizar gasto:', error);
     return NextResponse.json({ error: 'Error al actualizar el gasto' }, { status: 500 });
   }

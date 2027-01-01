@@ -16,7 +16,7 @@ export const PUBLIC_PATHS = ['/', '/auth/login', '/auth/register']
 /** Rutas privadas: no deben rastrearse ni indexarse. */
 export const PRIVATE_PATHS = [
   '/api/', '/dashboard', '/detalle-gastos', '/estadisticas', '/presupuesto', '/gastos-recurrentes',
-  '/gastos-correo', '/conexiones', '/form',
+  '/gastos-correo', '/conexiones', '/categorias', '/form',
 ]
 
 export const FAQ: { q: string; a: string }[] = [

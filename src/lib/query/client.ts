@@ -31,3 +31,10 @@ export async function invalidateExpenseData(client: QueryClient) {
     client.invalidateQueries({ queryKey: queryKeys.email }),
   ])
 }
+
+/** Renombrar o eliminar una categoría o método cambia los nombres en todas las vistas. */
+export function invalidateCatalogData(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: queryKeys.catalogs })
+  void client.invalidateQueries({ queryKey: queryKeys.budgetDetails })
+  void invalidateExpenseData(client)
+}

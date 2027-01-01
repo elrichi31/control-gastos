@@ -10,7 +10,7 @@ import { ChipsSkeleton } from "@/components/ui/skeleton"
 import { ExpenseTagsField } from '@/components/gastos/ExpenseTags'
 import { ForeignTaxField } from '@/components/gastos/ForeignTaxField'
 import { computeForeignTax, emptyForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from '@/lib/foreign-tax'
-import { ChipGroup, DateShortcuts, FieldLabel, localIso, pill } from '@/components/gastos/ExpenseFields'
+import { CatalogLabel, ChipGroup, DateShortcuts, FieldLabel, localIso, pill } from '@/components/gastos/ExpenseFields'
 import { formatMoney } from '@/lib/utils'
 import { AUTO_EXPENSE_TAG, parseExpenseTags } from '@/lib/expense-tags'
 import { categoryIcon, categoryTone, paymentIcon } from '@/lib/expense-icons'
@@ -207,7 +207,7 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
             </div>
 
             <div className="min-w-0 space-y-2">
-              <FieldLabel id="category-label">Categoría</FieldLabel>
+              <CatalogLabel id="category-label" kind="categoria" onCreated={value => change("categoryId", value)}>Categoría</CatalogLabel>
               {optionsLoading ? <><span role="status" className="sr-only">Cargando categorías y métodos de pago…</span><ChipsSkeleton /></> : <ChipGroup id="category" labelledBy="category-label" value={selection.categoryId} onChange={value => change('categoryId', value)} invalid={Boolean(errors.categoryId)} describedBy={errors.categoryId ? 'categoryId-error' : suggestedCategory ? 'category-suggestion' : undefined}
                 options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />}
               {suggestedCategory && <p id="category-suggestion" className="text-muted-foreground text-xs" role="status">Sugerida por tu historial. Puedes cambiarla.</p>}
@@ -215,7 +215,7 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
             </div>
 
             <div className="min-w-0 space-y-2">
-              <FieldLabel id="paymentMethod-label">Método de pago</FieldLabel>
+              <CatalogLabel id="paymentMethod-label" kind="metodo_pago" onCreated={value => change("paymentMethodId", value)}>Método de pago</CatalogLabel>
               {optionsLoading ? <ChipsSkeleton /> : <ChipGroup id="paymentMethod" labelledBy="paymentMethod-label" value={selection.paymentMethodId} onChange={value => change('paymentMethodId', value)} invalid={Boolean(errors.paymentMethodId)} describedBy={errors.paymentMethodId ? 'paymentMethodId-error' : suggestedPayment ? 'payment-suggestion' : undefined}
                 options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />}
               {suggestedPayment && <p id="payment-suggestion" className="text-muted-foreground text-xs" role="status">Sugerido por tu historial. Puedes cambiarlo.</p>}

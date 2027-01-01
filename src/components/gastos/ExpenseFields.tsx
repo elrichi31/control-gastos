@@ -1,8 +1,11 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { Plus } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { Label } from "@/components/ui/label"
+import { CatalogNameDialog } from "@/components/categorias/CatalogNameDialog"
+import type { CatalogKind } from "@/lib/catalog"
 import { HorizontalScroll } from "@/components/ui/horizontal-scroll"
 
 /** Fecha local "YYYY-MM-DD", con un desfase en días respecto de hoy. */
@@ -20,6 +23,18 @@ export function DateShortcuts({ value, onChange }: { value: string; onChange: (v
 export function FieldLabel({ htmlFor, id, children }: { htmlFor?: string; id?: string; children: React.ReactNode }) {
   const className = "text-sm font-medium"
   return htmlFor ? <Label htmlFor={htmlFor} className={className}>{children}</Label> : <p id={id} className={className}>{children}</p>
+}
+
+/** Título de un grupo de chips del catálogo, con un acceso para crear una opción propia y dejarla elegida. */
+export function CatalogLabel({ id, kind, onCreated, children }: { id: string; kind: CatalogKind; onCreated: (value: string) => void; children: React.ReactNode }) {
+  const [creating, setCreating] = useState(false)
+  return <div className="flex items-center justify-between gap-3">
+    <FieldLabel id={id}>{children}</FieldLabel>
+    <button type="button" aria-haspopup="dialog" aria-label={kind === "categoria" ? "Crear categoría" : "Crear método de pago"} onClick={() => setCreating(true)} className="-my-3 -mr-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:min-h-9">
+      <Plus aria-hidden="true" className="size-3.5" />{kind === "categoria" ? "Nueva" : "Nuevo"}
+    </button>
+    {creating && <CatalogNameDialog kind={kind} onClose={() => setCreating(false)} onSaved={item => onCreated(String(item.id))} />}
+  </div>
 }
 
 /** Selección única como chips: todas las opciones a la vista, un clic en vez de abrir un menú. */

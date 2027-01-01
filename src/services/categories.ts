@@ -3,6 +3,8 @@
 export interface Category {
   id: number
   nombre: string
+  /** La creó el usuario: puede renombrarla o eliminarla. */
+  propia?: boolean
 }
 
 /**

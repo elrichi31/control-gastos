@@ -1,3 +1,4 @@
+import { readCatalog } from '@/lib/catalog'
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAuthenticatedSupabaseClient } from '@/lib/auth'
@@ -69,7 +70,7 @@ export async function GET(request: Request) {
     supabase.from('correo_alias').select('destinatario, alias').eq('user_id', userId),
     supabase.from('gasto').select('descripcion, categoria_id').eq('user_id', userId)
       .order('id', { ascending: false }).limit(500),
-    supabase.from('categoria').select('id'),
+    readCatalog(supabase, 'categoria', userId),
     supabase.from('correo_consumo').select('gasto_id, recurrente_id, fecha_programada, descripcion, monto').eq('user_id', userId).eq('tipo', 'gasto').not('gasto_id', 'is', null),
     supabase.from('gasto_recurrente').select('*').eq('user_id', userId),
   ])

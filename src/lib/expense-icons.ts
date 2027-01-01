@@ -1,4 +1,4 @@
-import { Banknote, Bus, CreditCard, Film, HeartPulse, Home, type LucideIcon, ArrowLeftRight, Repeat, ShoppingCart, Tag, Utensils, Wallet, Zap } from "lucide-react"
+import { Banknote, Bus, CreditCard, Dumbbell, Film, Gift, GraduationCap, HeartPulse, Home, PawPrint, Plane, Shirt, type LucideIcon, ArrowLeftRight, Repeat, ShoppingCart, Tag, Utensils, Wallet, Zap } from "lucide-react"
 import { getCategoriaColor } from "@/lib/constants"
 
 const normalize = (name: string) => name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -13,13 +13,19 @@ export const categoryIcon = (name: string) => pick(name, [
   [/salud|medic|farmacia/, HeartPulse],
   [/ocio|entreten|cine|salida/, Film],
   [/casa|hogar|vivienda|alquiler|renta/, Home],
+  [/mascota|perro|gato|veterinari/, PawPrint],
+  [/gimnasio|gym|deporte/, Dumbbell],
+  [/viaje|vacacion|vuelo|hotel/, Plane],
+  [/regalo|donacion/, Gift],
+  [/ropa|calzado|zapato/, Shirt],
+  [/educacion|curso|universidad|colegio/, GraduationCap],
   [/servicio|luz|agua|internet/, Zap],
 ], Tag)
 
 export const paymentIcon = (name: string) => pick(name, [
   [/efectivo|cash/, Banknote],
   [/transfer/, ArrowLeftRight],
-  [/credito|debito|tarjeta/, CreditCard],
+  [/credito|debito|tarjeta|visa|mastercard|amex|american express|diners/, CreditCard],
 ], Wallet)
 
 const TONES = ["text-chart-1", "text-chart-2", "text-chart-3", "text-chart-4", "text-chart-5"]

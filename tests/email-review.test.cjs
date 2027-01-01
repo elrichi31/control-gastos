@@ -52,6 +52,8 @@ function fakeDb(tables) {
       eq(k, v) { filters.push(r => r[k] === v); return q },
       in(k, v) { filters.push(r => v.includes(r[k])); return q },
       order(key, { ascending = true } = {}) { orders.push([key, ascending]); return q },
+      // Solo lo usa el catálogo: compartido (sin dueño) o propio.
+      or(expression) { const user = expression.split('user_id.eq.')[1]; filters.push(r => r.user_id == null || r.user_id === user); return q },
       limit() { return q },
       gte(k, v) { filters.push(r => r[k] >= v); return q },
       lte(k, v) { filters.push(r => r[k] <= v); return q },
