@@ -74,7 +74,7 @@ export async function acceptEmailImports(aceptar: { id: number }[], signal: Abor
 export async function syncEmailImport(completo = false): Promise<{ nuevos?: number; completo?: boolean; desde?: string }> {
   const response = await fetch(API, completo
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ completo: true }) }
-    : { method: 'POST' })
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' } })
   const body = await response.json().catch(() => null)
   if (!response.ok) throw new Error(body?.error || 'No se pudo sincronizar.')
   return body
