@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import dynamic from "next/dynamic"
 import { StatsFilterWidget } from "@/components/stats/stats-filter-widget"
 import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
@@ -24,7 +25,13 @@ import { format, differenceInCalendarDays } from "date-fns"
 import { es } from "date-fns/locale"
 
 export default function EstadisticasPage() {
-  const [activeTab, setActiveTab] = useState('analysis')
+  return <Suspense fallback={null}><Estadisticas /></Suspense>
+}
+
+function Estadisticas() {
+  // La pestaña vive en la URL para que el menú lateral pueda abrirla y marcarla.
+  const activeTab = useSearchParams().get('vista') === 'proyecciones' ? 'projections' : 'analysis'
+  const setActiveTab = (tab: string) => window.history.replaceState(null, '', tab === 'projections' ? '/estadisticas?vista=proyecciones' : '/estadisticas')
   const { gastos, loading, error } = useGastosFiltrados()
 
   const getCurrentDate = () => {

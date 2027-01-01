@@ -7,7 +7,7 @@ const Module = require('node:module')
 const load = Module._load
 let pathname = '/dashboard'
 Module._load = function (request, ...args) {
-  if (request === 'next/navigation') return { usePathname: () => pathname }
+  if (request === 'next/navigation') return { usePathname: () => pathname, useSearchParams: () => new URLSearchParams() }
   if (request === 'next-auth/react') return { useSession: () => ({ data: { user: { name: 'Usuario de prueba', email: 'fixture@example.invalid' } } }), signOut: async () => {} }
   if (request === 'next/link') return { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) }
   if (request === '@/components/layout/CronStatus') return { CronStatus: () => null }
@@ -20,7 +20,7 @@ const { Sidebar } = require('../src/components/layout/Sidebar.tsx')
 const { ExpenseDialogProvider } = require('../src/components/gastos/ExpenseDialogProvider.tsx')
 Module._load = load
 const renderNavigation = node => renderToStaticMarkup(React.createElement(ExpenseDialogProvider, null, node))
-const sidebarProps = { isOpen: false, onClose() {}, isMobile: true, isCollapsed: false, onToggleCollapse() {} }
+const sidebarProps = { isOpen: false, onClose() {}, isMobile: true, isCollapsed: false, onSearch() {} }
 
 test('la barra ofrece registrar un gasto sin afirmar un estado no observado', () => {
   pathname = '/dashboard'
@@ -64,7 +64,18 @@ test('el menú colapsado conserva nombres accesibles y la ruta activa anidada', 
   pathname = '/presupuesto/42'
   const html = renderNavigation(React.createElement(Sidebar, { ...sidebarProps, isMobile: false, isCollapsed: true }))
   assert.match(html, /href="\/presupuesto"[^>]*aria-label="Presupuesto"[^>]*aria-current="page"/)
-  assert.equal((html.match(/aria-label="(?:Resumen|Detalle de gastos|Presupuesto|Estadísticas|Desde correo|Recurrentes|Conexiones MCP)"/g) || []).length, 7)
+  assert.equal((html.match(/aria-label="(?:Resumen|Detalle de gastos|Presupuesto|Análisis|Proyecciones|Desde correo|Recurrentes|Conexiones MCP)"/g) || []).length, 8)
+})
+
+test('el menú abre el grupo de la página actual y marca solo esa página', () => {
+  pathname = '/gastos-recurrentes'
+  const render = () => renderNavigation(React.createElement(Sidebar, { ...sidebarProps, isMobile: false }))
+  assert.match(render(), /href="\/gastos-recurrentes"[^>]*aria-current="page"/)
+  assert.equal((render().match(/aria-current/g) || []).length, 1)
+  assert.match(render(), /aria-expanded="false" aria-controls="menu-estadisticas"/)
+  pathname = '/estadisticas'
+  assert.match(render(), /aria-expanded="true" aria-controls="menu-estadisticas"/)
+  assert.equal((render().match(/aria-current/g) || []).length, 1, 'Análisis y Proyecciones comparten ruta: solo se marca una')
 })
 
 test('cerrar el menú móvil no roba el foco al modal de gasto que acaba de abrir', () => {

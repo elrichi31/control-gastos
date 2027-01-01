@@ -40,10 +40,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { document.removeEventListener('visibilitychange', flush); window.removeEventListener('pagehide', leave) }
   }, [])
 
+  // Ancho del panel flotante más su separación a cada lado.
   const getMainMargin = () => {
     if (isMobile) return "ml-0"
-    if (isCollapsed) return "lg:ml-16"
-    return "lg:ml-60"
+    if (isCollapsed) return "lg:ml-[5.5rem]"
+    return "lg:ml-[16.5rem]"
   }
 
   return <>
@@ -62,11 +63,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClose={close}
           isMobile={isMobile}
           isCollapsed={isCollapsed}
-          onToggleCollapse={toggleCollapse}
+          onSearch={() => setSearchOpen(true)}
         />
 
         <div className={cn("min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] transition-all lg:pb-0 duration-300 ease-in-out motion-reduce:transition-none", getMainMargin())}>
-          <TopBar onSearch={() => setSearchOpen(true)} />
+          <TopBar onSearch={() => setSearchOpen(true)} isCollapsed={isCollapsed} onToggleCollapse={toggleCollapse} />
           <OfflineNotice />
           <main id="contenido" tabIndex={-1} className="bg-background outline-none lg:min-h-[calc(100dvh-3.5rem)]">{children}</main>
         </div>
