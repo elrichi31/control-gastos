@@ -18,7 +18,8 @@ test('ningún servicio escribe sin esa cabecera', () => {
   const dir = path.join(__dirname, '../src/services')
   for (const file of fs.readdirSync(dir)) {
     const source = fs.readFileSync(path.join(dir, file), 'utf8')
-    const writes = source.match(/method: ?['"](?:POST|PUT|PATCH|DELETE)['"]/g)?.length ?? 0
+    // `{ method,` es la misma escritura con el método recibido por parámetro (catalog.ts).
+    const writes = source.match(/method: ?['"](?:POST|PUT|PATCH|DELETE)['"]|\{ method,/g)?.length ?? 0
     assert.equal(source.match(/['"]Content-Type['"]: ?['"]application\/json['"]/g)?.length ?? 0, writes, file)
   }
 })
