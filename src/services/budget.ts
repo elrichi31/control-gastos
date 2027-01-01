@@ -36,7 +36,7 @@ export async function addCategory(id: string, categoryId: number) {
 }
 
 export async function deleteBudgetCategory(catId: number) {
-  const res = await fetch(`/api/presupuesto-categoria?id=${catId}`, { method: "DELETE" })
+  const res = await fetch(`/api/presupuesto-categoria?id=${catId}`, { method: "DELETE", headers: { "Content-Type": "application/json" } })
   if (!res.ok) throw new Error((await res.json()).error || "Error al eliminar la categoría")
   return true
 }

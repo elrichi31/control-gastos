@@ -82,6 +82,7 @@ export async function deleteBudget(year: string, month: number): Promise<void> {
   try {
     const response = await fetch(`/api/presupuestos?anio=${year}&mes=${month}`, {
       method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
     })
 
     if (!response.ok) {
