@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, LoaderCircle, Trash2 } from "lucide-react"
+import { ChevronDown, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { ChipsSkeleton } from "@/components/ui/skeleton"
 import { ChipGroup, DateShortcuts, FieldLabel } from "@/components/gastos/ExpenseFields"
 import { ExpenseTagsField } from "@/components/gastos/ExpenseTags"
 import { ForeignTaxField } from "@/components/gastos/ForeignTaxField"
@@ -143,7 +144,11 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
                 <Input id="edit-description" value={formData.description} onChange={e => change("description", e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "edit-description-error" : undefined} />
                 {fieldError("description")}
               </div>
-              {!optionsReady && !optionsError && <p role="status" className="text-xs text-muted-foreground">Cargando categorías y métodos de pago…</p>}
+              {!optionsReady && !optionsError && <>
+                <span role="status" className="sr-only">Cargando categorías y métodos de pago…</span>
+                <div className="space-y-2"><FieldLabel>Categoría</FieldLabel><ChipsSkeleton /></div>
+                <div className="space-y-2"><FieldLabel>Método de pago</FieldLabel><ChipsSkeleton /></div>
+              </>}
               {optionsReady && <>
                 <div className="min-w-0 space-y-2">
                   <FieldLabel id="edit-category-label">Categoría</FieldLabel>
@@ -173,7 +178,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
               <Button size="form" type="button" variant="ghost-destructive" className="-ml-3 px-3" onClick={remove}><Trash2 aria-hidden="true" />Eliminar</Button>
               {foreignTax.enabled && <p className="hidden min-w-0 text-xs text-muted-foreground sm:block">Total <span className="font-semibold tabular-nums text-foreground">{formatMoney(computeForeignTax(Number(formData.amount), foreignTax).total)}</span></p>}
               <Button size="form" type="button" variant="outline" className="ml-auto hidden sm:inline-flex" onClick={() => onOpenChange(false)}>Cancelar</Button>
-              <Button size="form" type="submit" disabled={!optionsReady || saving} className="min-w-36 max-sm:ml-auto">{saving ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</> : "Guardar cambios"}</Button>
+              <Button size="form" type="submit" disabled={!optionsReady} loading={saving} className="min-w-36 max-sm:ml-auto">{saving ? "Guardando…" : "Guardar cambios"}</Button>
             </div>
           </fieldset>
         </form>

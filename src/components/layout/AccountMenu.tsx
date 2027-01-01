@@ -7,6 +7,7 @@ import { useTheme } from "next-themes"
 import { ChevronsUpDown, LogOut, Moon, Sun } from "lucide-react"
 import { flushPendingDeletes } from "@/lib/pending-deletes"
 import { clearPrivateCaches } from "@/lib/pwa/cache-policy"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 const CronStatus = dynamic(() => import("@/components/layout/CronStatus").then(m => m.CronStatus), { ssr: false })
 
@@ -21,6 +22,7 @@ export function AccountMenu({ collapsed }: { collapsed: boolean }) {
 	const { data: session } = useSession()
 	const { resolvedTheme, setTheme } = useTheme()
 	const [open, setOpen] = useState(false)
+	const [leaving, setLeaving] = useState(false)
 	const root = useRef<HTMLDivElement>(null)
 	const isDark = resolvedTheme === "dark"
 
@@ -34,9 +36,13 @@ export function AccountMenu({ collapsed }: { collapsed: boolean }) {
 	}, [open])
 
 	const handleLogout = async () => {
-		await flushPendingDeletes()
-		await clearPrivateCaches()
-		await signOut({ callbackUrl: "/auth/login", redirect: true })
+		if (leaving) return
+		setLeaving(true)
+		try {
+			await flushPendingDeletes()
+			await clearPrivateCaches()
+			await signOut({ callbackUrl: "/auth/login", redirect: true })
+		} catch { setLeaving(false) }
 	}
 
 	return (
@@ -58,8 +64,8 @@ export function AccountMenu({ collapsed }: { collapsed: boolean }) {
 					<button type="button" onClick={() => setTheme(isDark ? "light" : "dark")} className={cn(option, "hover:bg-accent")}>
 						{isDark ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}{isDark ? "Modo claro" : "Modo oscuro"}
 					</button>
-					<button type="button" onClick={handleLogout} className={cn(option, "text-destructive hover:bg-destructive/10")}>
-						<LogOut aria-hidden="true" className="size-4" />Cerrar sesión
+					<button type="button" disabled={leaving} aria-busy={leaving || undefined} onClick={handleLogout} className={cn(option, "text-destructive hover:bg-destructive/10")}>
+						{leaving ? <Spinner /> : <LogOut aria-hidden="true" className="size-4" />}{leaving ? "Cerrando sesión…" : "Cerrar sesión"}
 					</button>
 				</div>
 			)}

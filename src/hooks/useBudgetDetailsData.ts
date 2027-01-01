@@ -1,5 +1,5 @@
 // Hook para gestión de datos del detalle de presupuesto
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useExpenseCatalogs } from "@/hooks/useExpenseQueries"
 import { useRemoteQuery, useRemoteMutation } from "@/hooks/useRemoteData"
 import { queryKeys } from "@/lib/query/client"
@@ -60,6 +60,16 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
   })
   const [editingExpense, setEditingExpense] = useState<EditingExpense | null>(null)
   const [expenseToDelete, setExpenseToDelete] = useState<ExpenseToDelete | null>(null)
+
+  // Una acción a la vez, ocupada hasta que la pantalla ya muestra el resultado: sin esto, dos toques guardaban dos gastos.
+  const [pending, setPending] = useState<string | null>(null)
+  const running = useRef(false)
+  const exclusive = async (key: string, action: () => Promise<boolean>) => {
+    if (running.current) return false
+    running.current = true
+    setPending(key)
+    try { return await action() } finally { running.current = false; setPending(null) }
+  }
 
   // Función para actualizar el total del presupuesto
   const updateBudgetTotal = async (categorias?: PresupuestoCategoriaDetalle[]) => {
@@ -237,6 +247,8 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
     presupuestoCategorias,
     presupuestoInfo,
     loading,
+    /** Acción en curso: "copy", "save-expense", "delete-expense", "delete-category" o "add-category:<id>". */
+    pending,
     categoriasDB,
     metodosPago,
     formData,
@@ -247,12 +259,12 @@ export const useBudgetDetailsData = (presupuestoId: string) => {
     setExpenseToDelete,
 
     // Funciones
-    handleAddCategory,
-    handleDeleteCategory,
-    handleCopyFromPreviousMonth,
-    handleAddExpense,
-    handleUpdateExpense,
-    handleDeleteExpense,
+    handleAddCategory: (id: number) => exclusive(`add-category:${id}`, () => handleAddCategory(id)),
+    handleDeleteCategory: (id: number) => exclusive("delete-category", () => handleDeleteCategory(id)),
+    handleCopyFromPreviousMonth: () => exclusive("copy", handleCopyFromPreviousMonth),
+    handleAddExpense: () => exclusive("save-expense", handleAddExpense),
+    handleUpdateExpense: () => exclusive("save-expense", handleUpdateExpense),
+    handleDeleteExpense: () => exclusive("delete-expense", handleDeleteExpense),
     resetForm,
     prepareEditExpense,
     prepareDeleteExpense,

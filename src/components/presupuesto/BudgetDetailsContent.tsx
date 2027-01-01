@@ -2,6 +2,9 @@
 import React, { useRef, useState } from "react"
 import { CopyPlus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { ListCardSkeleton, Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { CategoryDetail } from "@/components/presupuesto/CategoryDetail"
 import { getBudgetIndicator } from "@/components/presupuesto/BudgetIndicator"
@@ -17,6 +20,8 @@ interface BudgetDetailsContentProps {
   availableCategories: CategoriaDB[]
   metodosPago: readonly { id: number; nombre: string }[]
   loading: boolean
+  /** Acción en curso en useBudgetDetailsData. */
+  pending: string | null
 
   // Estado de modales
   isCategoryDialogOpen: boolean
@@ -48,6 +53,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
   availableCategories,
   metodosPago,
   loading,
+  pending,
   isCategoryDialogOpen,
   setIsCategoryDialogOpen,
   onAddCategory,
@@ -71,10 +77,19 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
 
   if (loading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map(i => (
-          <div key={i} className="h-36 rounded-xl border border-border bg-card animate-pulse" />
-        ))}
+      <div aria-hidden="true" className="space-y-5">
+        <Skeleton className="h-5 w-32" />
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[0, 1, 2, 3].map(i => (
+              <Card key={i} className="h-[165px] p-4">
+                <div className="flex items-center gap-3"><Skeleton className="size-10 rounded-xl" /><div className="space-y-2"><Skeleton className="w-24" /><Skeleton className="h-3 w-20" /></div></div>
+                <Skeleton className="mt-5 h-6 w-32" /><Skeleton className="mt-4 h-1.5 w-full rounded-full" /><Skeleton className="mt-3 h-3 w-full" />
+              </Card>
+            ))}
+          </div>
+          <ListCardSkeleton className="hidden xl:block" />
+        </div>
       </div>
     )
   }
@@ -98,12 +113,12 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
                   Agregar categoría
                 </Button>
               </DialogTrigger>
-              <SelectorCategorias categories={availableCategories} onAdd={onAddCategory} />
+              <SelectorCategorias categories={availableCategories} onAdd={onAddCategory} pending={pending} />
             </Dialog>
           )}
-          <Button size="sm" variant="outline" onClick={onCopyFromPreviousMonth}>
+          <Button size="sm" variant="outline" loading={pending === "copy"} onClick={onCopyFromPreviousMonth}>
             <CopyPlus className="w-4 h-4" />
-            Copiar mes anterior
+            {pending === "copy" ? "Copiando…" : "Copiar mes anterior"}
           </Button>
         </div>
       </div>
@@ -170,7 +185,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
                 Nueva categoría
               </button>
             </DialogTrigger>
-            <SelectorCategorias categories={availableCategories} onAdd={onAddCategory} />
+            <SelectorCategorias categories={availableCategories} onAdd={onAddCategory} pending={pending} />
           </Dialog>
         )}
       </div>
@@ -186,6 +201,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
         onEditExpense={onEditExpense}
         onDeleteExpense={onDeleteExpense}
         onDeleteCategory={onDeleteCategory}
+        removing={pending === "delete-category"}
         expensesLink={expensesHref({ from: `${anio}-${String(mes).padStart(2, "0")}-01`, to: `${anio}-${String(mes).padStart(2, "0")}-${new Date(anio, mes, 0).getDate()}`, category: selected.categoria_id })}
       />
       </div>
@@ -197,9 +213,11 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
 function SelectorCategorias({
   categories,
   onAdd,
+  pending,
 }: {
   categories: CategoriaDB[]
   onAdd: (id: number) => void
+  pending: string | null
 }) {
   return (
     <DialogContent className="max-w-sm">
@@ -210,11 +228,14 @@ function SelectorCategorias({
         {categories.map(category => (
           <button
             key={category.id}
-            className="w-full flex items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm text-foreground text-left transition-colors hover:bg-muted"
+            className="w-full flex items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm text-foreground text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={pending !== null}
+            aria-busy={pending === `add-category:${category.id}` || undefined}
             onClick={() => onAdd(category.id)}
           >
             {category.icono && <span className="text-base">{category.icono}</span>}
             {category.nombre}
+            {pending === `add-category:${category.id}` && <Spinner className="ml-auto" />}
           </button>
         ))}
       </div>

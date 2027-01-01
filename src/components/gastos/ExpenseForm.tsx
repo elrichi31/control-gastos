@@ -1,11 +1,12 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { ChevronDown, LoaderCircle } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { HorizontalScroll } from "@/components/ui/horizontal-scroll"
 import { Button } from "@/components/ui/button"
+import { ChipsSkeleton } from "@/components/ui/skeleton"
 import { ExpenseTagsField } from '@/components/gastos/ExpenseTags'
 import { ForeignTaxField } from '@/components/gastos/ForeignTaxField'
 import { computeForeignTax, emptyForeignTax, foreignTaxFromStored, parseStoredForeignTax, storedForeignTax, validateForeignTax, withForeignTag } from '@/lib/foreign-tax'
@@ -70,6 +71,8 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
   const loadOptions = () => catalogs.refetch()
   const create = useRemoteMutation(createExpense, [queryKeys.expenses, queryKeys.monthPlan, queryKeys.budgets, queryKeys.forecast])
   const [foreignTax, setForeignTax] = useState(() => foreignTaxFromStored(repeat?.impuesto_exterior))
+  // Cuál de los dos botones de guardar se pulsó: solo ese muestra el spinner.
+  const [another, setAnother] = useState(false)
   useEffect(() => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) amountRef.current?.focus({ preventScroll: true }) }, [])
 
   const suggestion = useMemo(() => predictExpenseSelection(formData.description, history, categories, paymentMethods), [formData.description, history, categories, paymentMethods])
@@ -135,8 +138,9 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
       formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus()
       return
     }
-    const another = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another'
+    const addAnother = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another'
     submitting.current = true
+    setAnother(addAnother)
     setIsSubmitting(true)
     onSubmittingChange?.(true)
     const saved = { categoryId: parseInt(selection.categoryId), date: formData.date, total: computeForeignTax(amount, foreignTax).total }
@@ -152,20 +156,19 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
       setIsSubmitting(false)
       onSubmittingChange?.(false)
     }
-    setFormData({ description: "", amount: "", categoryId: another ? selection.categoryId : "", date: another ? formData.date : today(), paymentMethodId: another ? selection.paymentMethodId : "", tags: "" })
-    if (!another) setForeignTax(emptyForeignTax())
+    setFormData({ description: "", amount: "", categoryId: addAnother ? selection.categoryId : "", date: addAnother ? formData.date : today(), paymentMethodId: addAnother ? selection.paymentMethodId : "", tags: "" })
+    if (!addAnother) setForeignTax(emptyForeignTax())
     setErrors({})
     toast.success("Gasto guardado")
     void warnBudgetCrossing(read, saved, expenses)
-    if (another) requestAnimationFrame(() => focusField(amountRef.current))
+    if (addAnother) requestAnimationFrame(() => focusField(amountRef.current))
     else onSuccess?.()
   }
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <fieldset disabled={isSubmitting} className="contents">
-        {(optionsLoading || optionsError || submitError || (!optionsLoading && !ready)) && <div className="shrink-0 space-y-2 px-5 pt-4 sm:px-7">
-          {optionsLoading && <p role="status" className="text-xs text-muted-foreground">Cargando categorías y métodos de pago…</p>}
+        {(optionsError || submitError || (!optionsLoading && !ready)) && <div className="shrink-0 space-y-2 px-5 pt-4 sm:px-7">
           {optionsError && <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{optionsError}</p><Button type="button" variant="outline" size="sm" disabled={isSubmitting} onClick={() => void loadOptions()}>Reintentar</Button></div>}
           {!optionsLoading && !optionsError && !ready && <p role="alert" className="text-sm text-muted-foreground">Necesitas al menos una categoría y un método de pago para registrar gastos.</p>}
           {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
@@ -205,16 +208,16 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
 
             <div className="min-w-0 space-y-2">
               <FieldLabel id="category-label">Categoría</FieldLabel>
-              <ChipGroup id="category" labelledBy="category-label" value={selection.categoryId} onChange={value => change('categoryId', value)} invalid={Boolean(errors.categoryId)} describedBy={errors.categoryId ? 'categoryId-error' : suggestedCategory ? 'category-suggestion' : undefined}
-                options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />
+              {optionsLoading ? <><span role="status" className="sr-only">Cargando categorías y métodos de pago…</span><ChipsSkeleton /></> : <ChipGroup id="category" labelledBy="category-label" value={selection.categoryId} onChange={value => change('categoryId', value)} invalid={Boolean(errors.categoryId)} describedBy={errors.categoryId ? 'categoryId-error' : suggestedCategory ? 'category-suggestion' : undefined}
+                options={categories.map(cat => ({ value: String(cat.id), label: cat.nombre, icon: categoryIcon(cat.nombre), tone: categoryTone(cat.nombre) }))} />}
               {suggestedCategory && <p id="category-suggestion" className="text-muted-foreground text-xs" role="status">Sugerida por tu historial. Puedes cambiarla.</p>}
               {fieldError('categoryId')}
             </div>
 
             <div className="min-w-0 space-y-2">
               <FieldLabel id="paymentMethod-label">Método de pago</FieldLabel>
-              <ChipGroup id="paymentMethod" labelledBy="paymentMethod-label" value={selection.paymentMethodId} onChange={value => change('paymentMethodId', value)} invalid={Boolean(errors.paymentMethodId)} describedBy={errors.paymentMethodId ? 'paymentMethodId-error' : suggestedPayment ? 'payment-suggestion' : undefined}
-                options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />
+              {optionsLoading ? <ChipsSkeleton /> : <ChipGroup id="paymentMethod" labelledBy="paymentMethod-label" value={selection.paymentMethodId} onChange={value => change('paymentMethodId', value)} invalid={Boolean(errors.paymentMethodId)} describedBy={errors.paymentMethodId ? 'paymentMethodId-error' : suggestedPayment ? 'payment-suggestion' : undefined}
+                options={paymentMethods.map(method => ({ value: String(method.id), label: method.nombre, icon: paymentIcon(method.nombre) }))} />}
               {suggestedPayment && <p id="payment-suggestion" className="text-muted-foreground text-xs" role="status">Sugerido por tu historial. Puedes cambiarlo.</p>}
               {fieldError('paymentMethodId')}
             </div>
@@ -239,12 +242,12 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
               <div className="flex shrink-0 items-center gap-2">
                 {onCancel && <Button size="form" type="button" variant="outline" className="hidden sm:inline-flex" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>}
                 {/* Primero en el DOM: Enter en un campo guarda y cierra, no "agregar otro". */}
-                <Button size="form" type="submit" value="save" className="min-w-36" disabled={!ready || isSubmitting}>{isSubmitting ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</> : "Guardar gasto"}</Button>
+                <Button size="form" type="submit" value="save" className="min-w-36" disabled={!ready} loading={isSubmitting && !another}>{isSubmitting && !another ? "Guardando…" : "Guardar gasto"}</Button>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <p className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">{categoryName && breakdown.total > 0 && <>Llevarás <span className="font-semibold tabular-nums text-foreground">{formatMoney(monthTotal)}</span> en {categoryName} ese mes.</>}</p>
-              <Button size="sm" type="submit" value="another" variant="ghost" className="w-full text-muted-foreground sm:-mr-3 sm:w-auto" disabled={!ready || isSubmitting} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">Guardar y agregar otro</Button>
+              <Button size="sm" type="submit" value="another" variant="ghost" className="w-full text-muted-foreground sm:-mr-3 sm:w-auto" disabled={!ready || isSubmitting} loading={isSubmitting && another} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">{isSubmitting && another ? "Guardando…" : "Guardar y agregar otro"}</Button>
             </div>
           </div>
         </div>

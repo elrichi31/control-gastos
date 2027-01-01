@@ -3,14 +3,16 @@
 import { Suspense, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import dynamic from "next/dynamic"
+import { ChartLoading, ChartSkeleton, ListCardSkeleton, Skeleton, SkeletonStatus, StatTilesSkeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/layout/PageSkeleton"
 import { StatsFilterWidget } from "@/components/stats/stats-filter-widget"
 import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
-const EvolutionChart = dynamic(() => import("@/components/stats/evolution-chart").then(m => m.EvolutionChart), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
+const EvolutionChart = dynamic(() => import("@/components/stats/evolution-chart").then(m => m.EvolutionChart), { loading: ChartLoading })
 import { CategoryRanking } from "@/components/stats/category-ranking"
-const PaymentMethodChart = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.PaymentMethodChart), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
-const WeekdayChart = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.WeekdayChart), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
-const FixedVsVariable = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.FixedVsVariable), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
-const ProjectionPanel = dynamic(() => import("@/components/stats/projection-panel").then(m => m.ProjectionPanel), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
+const PaymentMethodChart = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.PaymentMethodChart), { loading: ChartLoading })
+const WeekdayChart = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.WeekdayChart), { loading: ChartLoading })
+const FixedVsVariable = dynamic(() => import("@/components/stats/breakdown-charts").then(m => m.FixedVsVariable), { loading: ChartLoading })
+const ProjectionPanel = dynamic(() => import("@/components/stats/projection-panel").then(m => m.ProjectionPanel), { loading: ChartLoading })
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TopExpenses } from "@/components/stats/top-expenses"
 import { InsightsSummary, WeeklySpending, CategoryChanges, PurchaseSizes } from "@/components/stats/spending-insights"
@@ -25,7 +27,7 @@ import { format, differenceInCalendarDays } from "date-fns"
 import { es } from "date-fns/locale"
 
 export default function EstadisticasPage() {
-  return <Suspense fallback={null}><Estadisticas /></Suspense>
+  return <Suspense fallback={<PageSkeleton />}><Estadisticas /></Suspense>
 }
 
 function Estadisticas() {
@@ -106,18 +108,16 @@ function Estadisticas() {
           <TabsTrigger value="analysis" className="min-h-10 px-4 lg:min-h-8">Análisis</TabsTrigger>
           <TabsTrigger value="projections" className="min-h-10 px-4 lg:min-h-8">Proyecciones</TabsTrigger>
         </TabsList>
+        {loading && activeTab === "analysis" && <Skeleton className="h-[9.25rem] w-full rounded-lg sm:h-10 sm:w-96" />}
         {!loading && gastos.length > 0 && <div className={activeTab === "analysis" ? "" : "hidden"}><StatsFilterWidget onFiltersChange={setCurrentFilters} /></div>}
         </div>
         <TabsContent value="analysis" className="mt-0">
       {loading && (
-        <div className="space-y-4">
-          <div className="h-24 rounded-xl border border-border bg-card animate-pulse" />
-          <div className="h-80 rounded-xl border border-border bg-card animate-pulse" />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="h-64 rounded-xl border border-border bg-card animate-pulse" />
-            <div className="h-64 rounded-xl border border-border bg-card animate-pulse" />
-          </div>
-        </div>
+        <SkeletonStatus label="Cargando estadísticas" className="space-y-4">
+          <StatTilesSkeleton />
+          <ChartSkeleton className="h-96" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2"><ListCardSkeleton /><ListCardSkeleton /></div>
+        </SkeletonStatus>
       )}
 
       {error && (

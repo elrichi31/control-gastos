@@ -55,7 +55,7 @@ export function DeleteAccount() {
               {message && <p className="text-sm text-destructive" role="alert">{message}</p>}
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancelar</Button>
-                <Button type="submit" variant="destructive" disabled={busy || !password}>{busy ? 'Eliminando…' : 'Eliminar definitivamente'}</Button>
+                <Button type="submit" variant="destructive" loading={busy} disabled={!password}>{busy ? 'Eliminando…' : 'Eliminar definitivamente'}</Button>
               </DialogFooter>
             </form>
           </DialogContent>

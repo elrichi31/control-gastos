@@ -252,7 +252,8 @@ export default function RegisterPage() {
             <Button
               type="submit"
               className="w-full"
-              disabled={isLoading || Boolean(success)}
+              loading={isLoading}
+              disabled={Boolean(success)}
             >
               {isLoading ? 'Creando cuenta…' : 'Crear cuenta'}
             </Button>

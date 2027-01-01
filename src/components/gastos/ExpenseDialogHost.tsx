@@ -4,9 +4,10 @@ import { useEffect } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import dynamic from "next/dynamic"
 import { useExpenseDialog } from "./ExpenseDialogProvider"
+import { OpeningNotice } from "@/components/ui/spinner"
 
 const NewExpenseDialog = dynamic(() => import("./NewExpenseDialog").then(module => module.NewExpenseDialog), {
-  loading: () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo formulario…</p>,
+  loading: () => <OpeningNotice>Abriendo formulario…</OpeningNotice>,
 })
 
 export function ExpenseDialogHost() {

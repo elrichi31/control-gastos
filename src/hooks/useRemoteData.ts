@@ -1,10 +1,11 @@
 "use client"
 import { useSession } from 'next-auth/react'
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 
-export function useRemoteQuery<T>(queryKey: QueryKey, queryFn: (signal: AbortSignal) => Promise<T>, options: { enabled?: boolean; staleTime?: number; refetchInterval?: number } = {}) {
+/** `keepPrevious`: al cambiar la clave (página, búsqueda) se conserva lo anterior hasta que llega lo nuevo. */
+export function useRemoteQuery<T>(queryKey: QueryKey, queryFn: (signal: AbortSignal) => Promise<T>, { keepPrevious, ...options }: { enabled?: boolean; staleTime?: number; refetchInterval?: number; keepPrevious?: boolean } = {}) {
   const { status } = useSession()
-  return useQuery({ queryKey, queryFn: ({ signal }) => queryFn(signal), ...options, enabled: status === 'authenticated' && options.enabled !== false })
+  return useQuery({ queryKey, queryFn: ({ signal }) => queryFn(signal), ...options, placeholderData: keepPrevious ? keepPreviousData : undefined, enabled: status === 'authenticated' && options.enabled !== false })
 }
 
 /** Financial writes never retry automatically. Inactive views are marked stale.

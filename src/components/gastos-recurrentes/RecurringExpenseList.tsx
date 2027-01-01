@@ -7,6 +7,7 @@ import { useState, useMemo } from "react"
 import { NewExpenseButton } from "@/components/gastos/ExpenseDialogProvider"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { RowsSkeleton, SkeletonStatus, StatTilesSkeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
   Table,
@@ -84,9 +85,10 @@ export function RecurringExpenseList() {
   const handleSkip = async () => {
     if (!skipTarget) return
     const target = skipTarget
-    setSkipTarget(null)
+    if (skip.isPending) return
     try {
       const body = await skip.mutateAsync(target.id)
+      setSkipTarget(null)
       toast.success(`Se omitió el cobro del ${format(parseISO(body.omitida), "d MMM", { locale: es })} de ${target.descripcion}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo saltar el cobro")
@@ -108,6 +110,8 @@ export function RecurringExpenseList() {
         descripcion: s.descripcion, monto: s.monto, categoria_id: s.categoria_id, metodo_pago_id: metodo,
         frecuencia: "mensual", dia_mes: s.dia_mes, fecha_inicio: format(addDays(new Date(), 1), "yyyy-MM-dd"),
       })
+      // La sugerencia se va ya, sin esperar a que se recargue la lista: volver a tocarla crearía otro.
+      setDismissed(previous => [...previous, s.clave])
       toast.success(`${s.descripcion} ahora es recurrente. Ya no hace falta registrarlo a mano.`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo crear el gasto recurrente")
@@ -136,7 +140,7 @@ export function RecurringExpenseList() {
   />
 
   const handleDelete = async () => {
-    if (!deleteId) return
+    if (!deleteId || remove.isPending) return
 
     try {
       await remove.mutateAsync(deleteId)
@@ -206,16 +210,17 @@ export function RecurringExpenseList() {
 
   if (loading) {
     return (
-      <div role="status" aria-label="Cargando gastos recurrentes" className="space-y-4">
-        <div className="h-28 animate-pulse rounded-xl border bg-muted/50 motion-reduce:animate-none" />
-        <div className="h-72 animate-pulse rounded-xl border bg-muted/50 motion-reduce:animate-none" />
-      </div>
+      <SkeletonStatus label="Cargando gastos recurrentes" className="space-y-4">
+        <StatTilesSkeleton />
+        <Card className="overflow-hidden"><RowsSkeleton wide /></Card>
+      </SkeletonStatus>
     )
   }
 
   const suggestions = detectSubscriptions(manualExpenses, expenses.map(e => e.descripcion), format(new Date(), "yyyy-MM-dd"))
     .filter(s => !dismissed.includes(s.clave))
 
+  const converting = (s: SubscriptionSuggestion) => create.isPending && create.variables?.descripcion === s.descripcion
   const suggestionsCard = suggestions.length > 0 && (
     <Card className="mb-4">
       <CardContent className="p-4">
@@ -237,7 +242,7 @@ export function RecurringExpenseList() {
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button size="sm" variant="ghost" onClick={() => dismissSuggestion(s.clave)}>Descartar</Button>
-                <Button size="sm" onClick={() => handleConvert(s)}>Convertir en recurrente</Button>
+                <Button size="sm" disabled={create.isPending} loading={converting(s)} onClick={() => handleConvert(s)}>{converting(s) ? "Convirtiendo…" : "Convertir en recurrente"}</Button>
               </div>
             </div>
           ))}
@@ -423,6 +428,7 @@ export function RecurringExpenseList() {
         open={deleteId !== null}
         onCancel={() => setDeleteId(null)}
         onConfirm={handleDelete}
+        busy={remove.isPending}
         title="¿Eliminar este gasto recurrente?"
         message={`${expenses.find(e => e.id === deleteId)?.descripcion ?? "Este gasto"} dejará de registrarse solo. Los gastos que ya se registraron se conservan.`}
       />
@@ -431,6 +437,8 @@ export function RecurringExpenseList() {
         open={skipTarget !== null}
         onCancel={() => setSkipTarget(null)}
         onConfirm={handleSkip}
+        busy={skip.isPending}
+        busyLabel="Saltando…"
         title="¿Saltar el próximo cobro?"
         message={skipTarget && nextDates[skipTarget.id]
           ? `No se registrará el cobro de ${skipTarget.descripcion} del ${format(parseISO(nextDates[skipTarget.id]!), "d 'de' MMMM", { locale: es })}. Los siguientes siguen normales. No se puede deshacer.`

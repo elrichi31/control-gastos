@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Bot, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Skeleton, SkeletonStatus } from '@/components/ui/skeleton'
 import { useRemoteQuery, useRemoteMutation } from '@/hooks/useRemoteData'
 import { queryKeys } from '@/lib/query/client'
 import { fetchMcpConnections, revokeMcpConnection } from '@/services/mcp-status'
@@ -47,9 +48,9 @@ export function McpConnectionsDialog({ onChanged }: { onChanged: () => void }) {
           <DialogDescription>Cada autorización vence a los 30 días. Revoca las que ya no uses.</DialogDescription>
         </DialogHeader>
         {connections === null && !error ? (
-          <div className="space-y-2" role="status" aria-label="Cargando conexiones">
-            {[0, 1, 2].map(i => <div key={i} className="h-14 animate-pulse rounded-lg border bg-muted/30" />)}
-          </div>
+          <SkeletonStatus label="Cargando conexiones" className="space-y-2">
+            {[0, 1].map(i => <div key={i} className="flex h-[58px] items-center gap-3 rounded-lg border px-3"><Skeleton className="size-7" /><div className="flex-1 space-y-2"><Skeleton className="w-32" /><Skeleton className="h-3 w-44" /></div></div>)}
+          </SkeletonStatus>
         ) : connections && connections.length === 0 ? (
           <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No hay conexiones activas.</p>
         ) : connections && (
@@ -64,7 +65,7 @@ export function McpConnectionsDialog({ onChanged }: { onChanged: () => void }) {
                 {confirming === c.id ? (
                   <div className="flex shrink-0 gap-1">
                     <Button variant="ghost" size="sm" disabled={busy === c.id} onClick={() => setConfirming(null)}>No</Button>
-                    <Button variant="destructive" size="sm" disabled={busy === c.id} onClick={() => revoke(c.id)}>{busy === c.id ? 'Revocando…' : 'Revocar'}</Button>
+                    <Button variant="destructive" size="sm" loading={busy === c.id} onClick={() => revoke(c.id)}>{busy === c.id ? 'Revocando…' : 'Revocar'}</Button>
                   </div>
                 ) : (
                   <Button variant="ghost" size="sm" className="shrink-0 text-destructive hover:text-destructive" disabled={busy !== null} onClick={() => setConfirming(c.id)}>Revocar</Button>

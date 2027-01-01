@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { PageShell, PageHeader } from '@/components/ui/page-layout'
 import { PageTitle } from '@/components/layout/PageTitle'
+import { Card } from '@/components/ui/card'
+import { Skeleton, SkeletonStatus } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { McpStatusCard } from '@/components/conexiones/McpStatusCard'
 import { SessionSecurity } from '@/components/conexiones/SessionSecurity'
@@ -28,10 +30,10 @@ export default function ConnectionsPage() {
     <PageShell>
       <PageTitle customTitle="Conexiones - BethaSpend" />
       <PageHeader title="Conexiones" description="Estado del servidor MCP y autorizaciones de tu cuenta."
-        actions={<Button variant="outline" size="sm" disabled={loading} onClick={refresh}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />Actualizar</Button>} />
+        actions={<Button variant="outline" size="sm" loading={query.isFetching} onClick={refresh}><RefreshCw aria-hidden="true" />Actualizar</Button>} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-        {loading ? <div className="h-48 animate-pulse rounded-xl border bg-card" role="status" aria-label="Consultando estado MCP" /> : status ? <McpStatusCard status={status} onCopy={copyUrl} onChanged={refresh} /> : <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">{error}</div>}
+        {loading ? <SkeletonStatus label="Consultando estado MCP"><Card className="h-80 sm:h-[264px] space-y-5 p-5"><div className="flex items-center gap-3"><Skeleton className="size-9" /><div className="space-y-2"><Skeleton className="w-40" /><Skeleton className="h-3 w-24" /></div></div><div className="space-y-2"><Skeleton className="w-32" /><Skeleton className="h-3 w-64 max-w-full" /></div><Skeleton className="h-12 w-full rounded-lg" /><Skeleton className="h-9 w-44 rounded-lg" /></Card></SkeletonStatus> : status ? <McpStatusCard status={status} onCopy={copyUrl} onChanged={refresh} /> : <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">{error}</div>}
         {copyMessage && <p className="mt-3 text-xs text-muted-foreground" role="status">{copyMessage}</p>}
         </div>
         <div className="space-y-4">

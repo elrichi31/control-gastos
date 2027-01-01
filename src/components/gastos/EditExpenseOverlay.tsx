@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { Gasto } from '@/types'
+import { OpeningNotice } from "@/components/ui/spinner"
 
 // Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
-const EditExpenseDialog = dynamic(() => import('@/components/gastos/EditExpenseDialog').then(m => m.EditExpenseDialog), { loading: () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo editor…</p> })
+const EditExpenseDialog = dynamic(() => import('@/components/gastos/EditExpenseDialog').then(m => m.EditExpenseDialog), { loading: () => <OpeningNotice>Abriendo editor…</OpeningNotice> })
 
 /** Botón transparente que cubre su contenedor (`relative`): toda la fila abre el editor. */
 export function EditExpenseOverlay({ expense }: { expense: Gasto }) {

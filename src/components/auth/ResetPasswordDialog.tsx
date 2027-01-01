@@ -58,7 +58,7 @@ export function ResetPasswordDialog({ open, accessToken, email, onClose, onDone 
                 placeholder="Repite la contraseña" value={confirm} onChange={e => { setConfirm(e.target.value); if (error) setError('') }} />
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-12 w-full" disabled={busy}>{busy ? 'Guardando…' : 'Cambiar contraseña'}</Button>
+            <Button type="submit" className="h-12 w-full" loading={busy}>{busy ? 'Guardando…' : 'Cambiar contraseña'}</Button>
           </form>
         )}
       </DialogContent>

@@ -4,7 +4,8 @@ import { MonthCard } from "./MonthCard"
 import { AddMonthCard } from "./AddMonthCard"
 import { YearSummary } from "./YearSummary"
 import dynamic from "next/dynamic"
-const BudgetMonthlyChart = dynamic(() => import("./BudgetMonthlyChart").then(m => m.BudgetMonthlyChart), { loading: () => <div role="status" aria-label="Cargando gráfico" className="h-80 rounded-xl border border-border bg-card motion-safe:animate-pulse" /> })
+import { ChartLoading } from "@/components/ui/skeleton"
+const BudgetMonthlyChart = dynamic(() => import("./BudgetMonthlyChart").then(m => m.BudgetMonthlyChart), { loading: ChartLoading })
 
 interface MonthData {
   name: string
@@ -31,6 +32,8 @@ interface PresupuestoGridProps {
   onAddMonth: (monthValue: string) => void
   canAddMonth: boolean
   selectedYear: string
+  addingMonth: number | null
+  removingMonth: number | null
 }
 
 export function PresupuestoGrid({
@@ -45,6 +48,8 @@ export function PresupuestoGrid({
   onAddMonth,
   canAddMonth,
   selectedYear,
+  addingMonth,
+  removingMonth,
 }: PresupuestoGridProps) {
   const getActiveMonths = () =>
     allMonths.filter((month) => activeMonths.includes(month.value)).sort((a, b) => a.number - b.number)
@@ -77,6 +82,7 @@ export function PresupuestoGrid({
             data={data}
             isCurrentMonth={isCurrentMonth}
             onRemove={onRemoveMonth}
+            removing={removingMonth === month.number}
           />
         )
       })}
@@ -87,6 +93,7 @@ export function PresupuestoGrid({
           isOpen={isMonthDialogOpen}
           setIsOpen={setIsMonthDialogOpen}
           onAdd={onAddMonth}
+          addingMonth={addingMonth}
         />
       )}
       </div>

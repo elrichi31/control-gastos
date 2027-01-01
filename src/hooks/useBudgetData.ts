@@ -30,7 +30,7 @@ export function useBudgetData(selectedYear: string) {
   const addMonth = async (value: string) => {
     setErrorMsg('')
     const month = allMonths.find(m => m.value === value)
-    if (!month) return false
+    if (!month || create.isPending) return false
     try {
       await create.mutateAsync({ anio: Number(selectedYear), mes: month.number, total: 0,
         gastos_registrados: 0, tendencia: null, estado: getBudgetStateString(Number(selectedYear), month.number) })
@@ -41,11 +41,13 @@ export function useBudgetData(selectedYear: string) {
     setErrorMsg('')
     if (grid[value]?.expenses > 0) return false
     const month = allMonths.find(m => m.value === value)
-    if (!month) return false
+    if (!month || remove.isPending) return false
     try { await remove.mutateAsync(month.number); return true }
     catch { setErrorMsg('Error al eliminar el presupuesto'); return false }
   }
   return { monthsByYear: { [selectedYear]: months }, dataByYear: { [selectedYear]: grid },
+    // Mes que se está creando o quitando, hasta que la lista ya lo refleja.
+    addingMonth: create.isPending ? create.variables?.mes ?? null : null, removingMonth: remove.isPending ? remove.variables ?? null : null,
     isLoading: query.isPending, errorMsg: errorMsg || query.error?.message || '', setErrorMsg,
     addMonth, removeMonth }
 }

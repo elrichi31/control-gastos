@@ -1,12 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Inbox, Loader2, Globe, Pencil, RefreshCw, Repeat, Search, X } from 'lucide-react'
+import { Check, Inbox, Globe, Pencil, RefreshCw, Repeat, Search, X } from 'lucide-react'
 import { toast } from "sonner"
 import { PageShell, PageHeader } from '@/components/ui/page-layout'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { ActionMenu } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { RowsSkeleton, Skeleton, SkeletonStatus } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -56,7 +59,7 @@ export default function EmailExpensesPage() {
   const [linkRule, setLinkRule] = useState<number | null>(null)
   const mounted = useRef(true)
   const queue = useRef<ReturnType<typeof getSessionEmailReviewQueue> | null>(null)
-  const review = useRemoteQuery([...queryKeys.email, 'page', tab, page, query, [...noEsDuplicado].sort((a,b) => a-b)], signal => fetchEmailImportPage<Pendiente>({ tab, page, query, otros: noEsDuplicado }, signal))
+  const review = useRemoteQuery([...queryKeys.email, 'page', tab, page, query, [...noEsDuplicado].sort((a,b) => a-b)], signal => fetchEmailImportPage<Pendiente>({ tab, page, query, otros: noEsDuplicado }, signal), { keepPrevious: true })
   const catalogs = useExpenseCatalogs()
   const pendientes = useMemo(() => review.data?.pendientes ?? [], [review.data])
   const categorias = catalogs.data?.categories ?? []
@@ -91,11 +94,12 @@ export default function EmailExpensesPage() {
     return () => { mounted.current = false }
   }, [])
   useEffect(() => {
-    if (!review.data) return
+    // Mientras llega la página pedida se ve la anterior: no debe devolver el paginador ni tocar la selección.
+    if (!review.data || review.isPlaceholderData) return
     if (review.data.page && review.data.page !== page) setPage(review.data.page)
     const available = new Set(review.data.pendientes.map(p => p.id))
     setSelected(previous => new Set([...previous].filter(id => available.has(id))))
-  }, [review.data, page])
+  }, [review.data, review.isPlaceholderData, page])
   useEffect(() => {
     const timer = setTimeout(() => { setQuery(search.trim()); setPage(1) }, 300)
     return () => clearTimeout(timer)
@@ -217,12 +221,16 @@ export default function EmailExpensesPage() {
       <PageHeader title="Correo" description="Revisa tus movimientos antes de registrarlos."
         actions={<div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" className="text-muted-foreground" title="Vuelve a leer todo el correo desde enero, por ejemplo después de agregar un banco nuevo. Tarda más." disabled={enabled !== true || syncing || inFlight > 0 || aliasSaving !== null} onClick={() => sync(true)}>Revisar todo</Button>
-          <Button variant="outline" disabled={enabled !== true || syncing || inFlight > 0 || aliasSaving !== null} onClick={() => sync()}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />{syncing ? 'Sincronizando…' : 'Sincronizar'}</Button>
+          <Button variant="outline" loading={syncing} disabled={enabled !== true || inFlight > 0 || aliasSaving !== null} onClick={() => sync()}><RefreshCw aria-hidden="true" />{syncing ? 'Sincronizando…' : 'Sincronizar'}</Button>
         </div>} />
       {loadError && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 p-3" role="alert"><p className="min-w-0 flex-1 text-sm">{loadError}</p><Button variant="outline" size="sm" disabled={inFlight > 0 || syncing} onClick={() => void load()}>Reintentar</Button></div>}
       {message && <p className="mb-4 text-sm" role="status">{message}</p>}
       {enabled === false ? <Empty title="Correo no habilitado" text="La importación desde Yahoo no está habilitada para esta cuenta." /> : enabled === null ? (
-        !loadError && <div className="flex min-h-48 items-center justify-center gap-2 text-sm" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Cargando movimientos…</div>
+        !loadError && <SkeletonStatus label="Cargando movimientos…">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between"><Skeleton className="h-12 w-full rounded-lg sm:w-80" /><Skeleton className="h-11 w-full rounded-lg sm:h-10 sm:w-60" /></div>
+          <div className="flex h-12 items-center"><Skeleton className="h-3 w-72 max-w-full" /></div>
+          <MovementsSkeleton />
+        </SkeletonStatus>
       ) : <Tabs value={tab} onValueChange={value => goTo(value as Tab)} className="lg:fill-y">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <TabsList aria-label="Clasificación de movimientos" className="grid h-auto w-full grid-cols-3 sm:h-auto sm:w-auto">
@@ -234,7 +242,7 @@ export default function EmailExpensesPage() {
         </div>
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-3">
           <p className="text-[13px] text-muted-foreground">{description[tab]}</p>
-          {inFlight > 0 && <span className="inline-flex items-center gap-1.5 text-xs" role="status"><Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />{inFlight} en cola · no cierres esta pestaña</span>}
+          {inFlight > 0 && <span className="inline-flex items-center gap-1.5 text-xs" role="status"><Spinner className="size-3.5" />{inFlight} en cola · no cierres esta pestaña</span>}
         </div>
         {(['nuevos', 'duplicados', 'recibidos'] as const).map(value => <TabsContent key={value} value={value} className="mt-0 lg:fill-y">
           {value === tab && <>
@@ -243,7 +251,7 @@ export default function EmailExpensesPage() {
               <Button size="sm" className="max-sm:flex-1" disabled={syncing || !chosen.length || chosen.some(p => !canAccept(p))} onClick={() => aceptar(chosen)}>Aceptar selección</Button>
               <Button size="sm" variant="outline" className="max-sm:flex-1" disabled={syncing || !chosen.length} onClick={() => chosen.forEach(descartar)}>Descartar selección</Button>
             </div>}
-            {!rows.length && loading ? <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Cargando…</div> : !rows.length ? <Empty title={search ? 'Sin coincidencias' : inFlight ? 'Guardando tus decisiones' : gruposEmpty(tab)} text={search ? 'Prueba con otra descripción, fecha o banco.' : inFlight ? 'Puedes cambiar de clasificación mientras terminan de guardarse.' : 'Los movimientos de esta clasificación aparecerán aquí.'} /> : (
+            {!rows.length && loading ? <SkeletonStatus label="Cargando movimientos…"><MovementsSkeleton /></SkeletonStatus> : !rows.length ? <Empty title={search ? 'Sin coincidencias' : inFlight ? 'Guardando tus decisiones' : gruposEmpty(tab)} text={search ? 'Prueba con otra descripción, fecha o banco.' : inFlight ? 'Puedes cambiar de clasificación mientras terminan de guardarse.' : 'Los movimientos de esta clasificación aparecerán aquí.'} /> : (
               <div key={`${tab}-${page}`} className={`${styles.wrap} transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}><table className={styles.table} data-classification={tab}>
                 <caption className="sr-only">Movimientos de correo: {tab}</caption>
                 <thead><tr>{tab === 'nuevos' && <th scope="col"><span className="sr-only">Selección</span></th>}<th scope="col">Movimiento</th>{tab === 'nuevos' ? <><th scope="col">Categoría</th><th scope="col">Tu parte</th></> : <th scope="col">{tab === 'duplicados' ? 'Gasto existente' : 'Descontar de'}</th>}<th scope="col" className="text-right">Importe</th><th scope="col">Acciones</th></tr></thead>
@@ -311,7 +319,7 @@ export default function EmailExpensesPage() {
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {!validDescription(p) ? <span className="text-destructive">Escribe un nombre de entre 1 y 200 caracteres.</span> : p.destinatario && (p.alias && saveAs(p).trim() === p.alias
                   ? <><span className="inline-flex items-center gap-1"><Check className="h-3 w-3" aria-hidden="true" />Recordado para este destinatario</span><button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, '')}>Olvidar</button></>
-                  : <button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, saveAs(p).trim())}>{aliasSaving === p.destinatario ? 'Guardando…' : 'Usar este nombre siempre para este destinatario'}</button>)}
+                  : <button type="button" className="underline underline-offset-2 hover:text-foreground disabled:opacity-50" disabled={syncing || inFlight > 0 || aliasSaving !== null} onClick={() => saveAlias(p, saveAs(p).trim())}>{aliasSaving === p.destinatario ? <span className="inline-flex items-center gap-1.5"><Spinner className="size-3" />Guardando…</span> : 'Usar este nombre siempre para este destinatario'}</button>)}
               </div>
             </div>
             <ForeignTaxInline id={`exterior-${p.id}`} base={parte(p)} value={exterior(p)} disabled={syncing} onChange={value => setExteriorPor(prev => ({ ...prev, [p.id]: value }))} />
@@ -342,6 +350,10 @@ export default function EmailExpensesPage() {
     </PageShell>
   )
 }
+const MovementsSkeleton = () => <>
+  <Card className="mb-3 flex h-28 items-center px-4 sm:h-[54px]"><Skeleton className="w-40" /></Card>
+  <Card className="overflow-hidden"><RowsSkeleton rows={6} wide /></Card>
+</>
 function gruposEmpty(tab: Tab) { return { nuevos: 'No hay gastos nuevos por revisar', duplicados: 'No hay posibles duplicados', recibidos: 'No hay transferencias recibidas' }[tab] }
 function Empty({ title, text }: { title: string; text: string }) {
   return <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center"><Inbox className="mb-1 h-6 w-6 text-muted-foreground" aria-hidden="true" /><h2 className="text-sm font-medium">{title}</h2><p className="max-w-sm text-sm text-muted-foreground">{text}</p></div>

@@ -1,5 +1,6 @@
 import { ArrowUpRight, CalendarDays, TrendingDown, TrendingUp, X } from "lucide-react"
 import Link from "next/link"
+import { Spinner } from "@/components/ui/spinner"
 import { formatMoney } from "@/lib/utils"
 
 interface MonthCardProps {
@@ -14,9 +15,10 @@ interface MonthCardProps {
   }
   isCurrentMonth: boolean
   onRemove: (monthValue: string) => void
+  removing?: boolean
 }
 
-export function MonthCard({ month, data, isCurrentMonth, onRemove }: MonthCardProps) {
+export function MonthCard({ month, data, isCurrentMonth, onRemove, removing = false }: MonthCardProps) {
   const hasData = data.expenses > 0
   const actual = isCurrentMonth && data.status === "in-progress"
   const canRemove = !hasData && !actual
@@ -56,9 +58,9 @@ export function MonthCard({ month, data, isCurrentMonth, onRemove }: MonthCardPr
         </div>
       </Link>
       {canRemove && (
-        <button type="button" onClick={() => onRemove(month.value)} aria-label={`Quitar ${month.name}`} title={`Quitar ${month.name}`}
+        <button type="button" disabled={removing} aria-busy={removing || undefined} onClick={() => onRemove(month.value)} aria-label={`Quitar ${month.name}`} title={`Quitar ${month.name}`}
           className="absolute top-2 right-2 h-11 w-11 grid place-items-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring transition-colors">
-          <X aria-hidden="true" className="w-4 h-4" />
+          {removing ? <Spinner /> : <X aria-hidden="true" className="w-4 h-4" />}
         </button>
       )}
     </div>

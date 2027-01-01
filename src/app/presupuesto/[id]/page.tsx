@@ -6,11 +6,13 @@ import { Breadcrumb } from "@/components/layout/Breadcrumb"
 import { useSearchParams } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { DescriptionSkeleton, SkeletonStatus } from "@/components/ui/skeleton"
+import { OpeningNotice } from "@/components/ui/spinner"
 import dynamic from "next/dynamic"
 // Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
-const ExpenseModal = dynamic(() => import("@/components/presupuesto/ExpenseModal"), { loading: () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo editor…</p> })
+const ExpenseModal = dynamic(() => import("@/components/presupuesto/ExpenseModal"), { loading: () => <OpeningNotice>Abriendo editor…</OpeningNotice> })
 import { BudgetDetailsContent } from "@/components/presupuesto/BudgetDetailsContent"
-import { MonthOverview, monthProgress } from "@/components/presupuesto/MonthOverview"
+import { MonthOverview, MonthOverviewSkeleton, monthProgress } from "@/components/presupuesto/MonthOverview"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight, Pencil } from "lucide-react"
 import { useRemoteQuery } from "@/hooks/useRemoteData"
@@ -41,13 +43,17 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
   const anioPresupuesto = budgetData.presupuestoInfo?.anio || new Date().getFullYear()
   const { gastosPorCategoria } = useGastosPorCategoriaDelMes(mesPresupuesto, anioPresupuesto)
 
-  const { gastos } = useExpensesStore()
+  const { gastos, loading: expensesLoading, error: expensesError, refresh: refreshExpenses } = useExpensesStore()
+  // Hasta tener presupuesto y gastos no hay cifras que mostrar: antes salía "$0.00" y "Sin presupuesto".
+  const loading = budgetData.loading || expensesLoading
   const budgetsOfYear = useRemoteQuery([...queryKeys.budgets, String(anioPresupuesto)], () => fetchBudgetsByYear(String(anioPresupuesto), true)).data
   const monthLink = (offset: number) => {
     const target = budgetsOfYear?.find(b => b.anio === anioPresupuesto && b.mes === mesPresupuesto + offset)
     return target ? `/presupuesto/${target.id}?mes=${allMonths[target.mes - 1]?.value}` : null
   }
   const progress = monthProgress(mesPresupuesto, anioPresupuesto)
+
+  const deleting = budgetData.pending === "delete-expense"
 
   // Hook de cálculos
   const calculations = useBudgetCalculations(
@@ -95,14 +101,14 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
     }
   }
 
-  if (budgetData.error) return <PageShell><div role="alert" className="space-y-3"><p>No se pudo cargar el presupuesto.</p><Button onClick={() => void budgetData.retry()}>Reintentar</Button></div></PageShell>
+  if (budgetData.error || (expensesError && gastos.length === 0)) return <PageShell><div role="alert" className="space-y-3"><p>No se pudo cargar el presupuesto.</p><Button onClick={() => { void budgetData.retry(); void refreshExpenses() }}>Reintentar</Button></div></PageShell>
 
   return (
     <PageShell>
       <Breadcrumb items={[{ label: "Presupuesto", href: "/presupuesto" }, { label: monthName }]} />
 
-      <PageHeader className="mt-4" title={`${monthName} ${anioPresupuesto}`}
-        description={progress.current ? (progress.left > 0 ? `Quedan ${progress.left} ${progress.left === 1 ? "día" : "días"} para que cierre el mes.` : "Hoy cierra el mes.") : progress.left === 0 ? "Este mes ya cerró." : "Este mes aún no empieza."}
+      <PageHeader className="mt-4" title={loading ? monthName || "Presupuesto" : `${monthName} ${anioPresupuesto}`}
+        description={loading ? <DescriptionSkeleton /> : progress.current ? (progress.left > 0 ? `Quedan ${progress.left} ${progress.left === 1 ? "día" : "días"} para que cierre el mes.` : "Hoy cierra el mes.") : progress.left === 0 ? "Este mes ya cerró." : "Este mes aún no empieza."}
         actions={<>
           {([[-1, ChevronLeft, "Mes anterior"], [1, ChevronRight, "Mes siguiente"]] as const).map(([offset, Icon, label]) => {
             const href = monthLink(offset)
@@ -114,20 +120,21 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
         </>} />
 
       <div className="mb-6">
-        <MonthOverview
+        {loading ? <SkeletonStatus label="Cargando el presupuesto del mes"><MonthOverviewSkeleton /></SkeletonStatus> : <MonthOverview
           presupuestado={calculations.getBudgetTotal()}
           gastado={calculations.getSpentTotal()}
           mes={mesPresupuesto}
           anio={anioPresupuesto}
           gastos={gastos}
-        />
+        />}
       </div>
 
       <div id="categorias" className="scroll-mt-4"><BudgetDetailsContent
         metodosPago={budgetData.metodosPago}
         presupuestoCategorias={budgetData.presupuestoCategorias}
         availableCategories={calculations.getAvailableCategoriesForAdd()}
-        loading={budgetData.loading}
+        loading={loading}
+        pending={budgetData.pending}
         isCategoryDialogOpen={isCategoryDialogOpen}
         setIsCategoryDialogOpen={setIsCategoryDialogOpen}
         onAddCategory={handleAddCategory}
@@ -143,8 +150,8 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
       /></div>
 
       {/* Modal de confirmación de eliminación de gasto */}
-      <Dialog open={!!budgetData.expenseToDelete} onOpenChange={(open) => !open && budgetData.setExpenseToDelete(null)}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog open={!!budgetData.expenseToDelete} onOpenChange={(open) => !open && !deleting && budgetData.setExpenseToDelete(null)}>
+        <DialogContent closeButtonDisabled={deleting} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-foreground">
               ¿Eliminar gasto previsto?
@@ -160,6 +167,7 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
               onClick={() => budgetData.setExpenseToDelete(null)}
               variant="outline"
               className="flex-1"
+              disabled={deleting}
             >
               Cancelar
             </Button>
@@ -167,8 +175,9 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
               onClick={budgetData.handleDeleteExpense}
               variant="destructive"
               className="flex-1"
+              loading={deleting}
             >
-              Eliminar
+              {deleting ? "Eliminando…" : "Eliminar"}
             </Button>
           </div>
         </DialogContent>
@@ -184,6 +193,7 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
         handleAddExpense={handleSubmitExpense}
         handleUpdateExpense={handleSubmitExpense}
         onCancel={handleCancelExpense}
+        saving={budgetData.pending === "save-expense"}
       />}
     </PageShell>
   )

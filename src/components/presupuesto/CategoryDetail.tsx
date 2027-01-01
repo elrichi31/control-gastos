@@ -27,7 +27,7 @@ function RowMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void;
 }
 
 /** Lo que se planea gastar en la categoría: su suma es el presupuesto. Los gastos reales están en el detalle. */
-export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago, expensesLink, onAddExpenseClick, onEditExpense, onDeleteExpense, onDeleteCategory }: {
+export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago, expensesLink, onAddExpenseClick, onEditExpense, onDeleteExpense, onDeleteCategory, removing = false }: {
   categoria: PresupuestoCategoriaDetalle
   presupuestado: number
   gastado: number
@@ -37,6 +37,7 @@ export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago,
   onEditExpense: (expense: MovimientoPresupuesto, categoryId: number) => void
   onDeleteExpense: (expense: MovimientoPresupuesto) => void
   onDeleteCategory: (categoriaId: number) => void
+  removing?: boolean
 }) {
   const [query, setQuery] = useState("")
   const name = categoria.categoria.nombre
@@ -69,7 +70,7 @@ export function CategoryDetail({ categoria, presupuestado, gastado, metodosPago,
       {movimientos.length === 0 ? (
         <div className="border-t border-border px-5 py-8 text-center">
           <p className="text-sm text-muted-foreground">Aún no planeaste gastos en esta categoría. Lo que agregues aquí será su presupuesto.</p>
-          <Button type="button" variant="ghost" size="sm" className="mt-2 text-destructive" onClick={() => onDeleteCategory(categoria.categoria_id)}>Quitar categoría</Button>
+          <Button type="button" variant="ghost" size="sm" className="mt-2 text-destructive" loading={removing} onClick={() => onDeleteCategory(categoria.categoria_id)}>{removing ? "Quitando…" : "Quitar categoría"}</Button>
         </div>
       ) : (
         <>

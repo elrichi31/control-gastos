@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react"
+import { Spinner } from "@/components/ui/spinner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 interface AddMonthCardProps {
@@ -6,9 +7,10 @@ interface AddMonthCardProps {
   isOpen: boolean
   setIsOpen: (open: boolean) => void
   onAdd: (monthValue: string) => void
+  addingMonth: number | null
 }
 
-export function AddMonthCard({ availableMonths, isOpen, setIsOpen, onAdd }: AddMonthCardProps) {
+export function AddMonthCard({ availableMonths, isOpen, setIsOpen, onAdd, addingMonth }: AddMonthCardProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -26,11 +28,12 @@ export function AddMonthCard({ availableMonths, isOpen, setIsOpen, onAdd }: AddM
           {availableMonths.map((month) => (
             <button
               key={month.value}
-              className="rounded-md border border-border px-3 py-2.5 text-sm text-foreground text-left transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-border px-3 py-2.5 text-sm text-foreground text-left transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => onAdd(month.value)}
-              disabled={month.disabled}
+              disabled={month.disabled || addingMonth !== null}
+              aria-busy={addingMonth === month.number || undefined}
             >
-              {month.name}
+              {month.name}{addingMonth === month.number && <Spinner />}
             </button>
           ))}
         </div>

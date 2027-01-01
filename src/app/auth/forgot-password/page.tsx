@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
           {error && <AuthNotice tone="error">{error}</AuthNotice>}
           {success && <AuthNotice>{success}</AuthNotice>}
 
-          <Button type="submit" disabled={isLoading} className="w-full">
+          <Button type="submit" loading={isLoading} className="w-full">
             {isLoading ? 'Enviando…' : success ? 'Enviar de nuevo' : 'Enviar enlace'}
           </Button>
         </form>

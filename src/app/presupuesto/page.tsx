@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { PageShell, PageHeader } from "@/components/ui/page-layout"
+import { Card } from "@/components/ui/card"
+import { Skeleton, SkeletonStatus, StatTilesSkeleton } from "@/components/ui/skeleton"
 import { PageTitle } from "@/components/layout/PageTitle"
 import { YearSelector } from "@/components/presupuesto/YearSelector"
 import { BudgetContent } from "@/components/presupuesto/BudgetContent"
@@ -49,14 +51,18 @@ export default function HomePage() {
       )}
 
       {budgetData.isLoading ? (
-        <div className="space-y-6">
-          <div className="h-24 rounded-xl border border-border bg-card animate-pulse" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {[0, 1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="h-[124px] rounded-xl border border-border bg-card animate-pulse" />
+        <SkeletonStatus label="Cargando presupuestos" className="space-y-6">
+          <div><Skeleton className="mb-3 h-5 w-36" /><StatTilesSkeleton /></div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {[0, 1, 2, 3].map(i => (
+              <Card key={i} className="h-[194px] p-4">
+                <div className="flex justify-between"><Skeleton className="h-5 w-24" /><Skeleton className="h-5 w-16 rounded-full" /></div>
+                <Skeleton className="mt-6 h-3 w-28" /><Skeleton className="mt-3 h-6 w-32" /><Skeleton className="mt-3 h-3 w-20" />
+                <div className="mt-4 border-t border-border/70 pt-4"><Skeleton className="h-3 w-36" /></div>
+              </Card>
             ))}
           </div>
-        </div>
+        </SkeletonStatus>
       ) : (
         <BudgetContent
           selectedYear={selectedYear}
@@ -69,6 +75,8 @@ export default function HomePage() {
           canAddMonth={validation.canAddMonth}
           currentMonth={validation.currentMonth}
           availableMonths={validation.getAvailableMonths()}
+          addingMonth={budgetData.addingMonth}
+          removingMonth={budgetData.removingMonth}
           areAllMonthsUsed={validation.areAllMonthsUsed}
         />
       )}

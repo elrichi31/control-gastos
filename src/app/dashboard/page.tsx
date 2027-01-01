@@ -5,7 +5,8 @@ import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { format, startOfMonth, endOfMonth, isSameDay, subDays } from "date-fns"
 import { es } from "date-fns/locale"
 import { toDateWithTime } from "@/lib/utils"
-import { PageShell } from "@/components/ui/page-layout"
+import { DescriptionSkeleton, ListCardSkeleton, SkeletonStatus, StatTilesSkeleton } from "@/components/ui/skeleton"
+import { PageHeader, PageShell } from "@/components/ui/page-layout"
 import { PageTitle } from "@/components/layout/PageTitle"
 import {
   DashboardHeader,
@@ -15,7 +16,7 @@ import {
 } from "@/components/dashboard"
 import { StatTile, StatTileRow } from "@/components/stats/stat-tile"
 import { formatMoney } from "@/lib/utils"
-import { MonthPlanning, MonthPlanningSummary } from "@/components/dashboard/MonthPlanning"
+import { MonthPlanning, MonthPlanningSummary, MonthSummarySkeleton } from "@/components/dashboard/MonthPlanning"
 import { buildMonthPlan, categoryUsage } from "@/lib/month-planning"
 import { expensesHref } from "@/lib/expense-filter-state"
 import { comparablePreviousMonth } from "@/lib/month-comparison"
@@ -165,18 +166,17 @@ export default function DashboardPage() {
             onRetry={() => window.location.reload()} /></PageShell>
     )
 
-    if (loading) {
-        return (
-            <PageShell className="space-y-4">
-                <div className="h-16 rounded-xl bg-card border border-border animate-pulse" />
-                <div className="h-24 rounded-xl bg-card border border-border animate-pulse" />
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="h-80 rounded-xl bg-card border border-border animate-pulse" />
-                    <div className="h-80 rounded-xl bg-card border border-border animate-pulse" />
-                </div>
-            </PageShell>
-        )
-    }
+    if (loading) return (
+        <PageShell>
+            {/* Sin la fecha: esta vista se genera al compilar y traería la de ese día. */}
+            <PageHeader title="Resumen" description={<DescriptionSkeleton />} />
+            <SkeletonStatus label="Cargando tu resumen" className="space-y-4">
+                <MonthSummarySkeleton />
+                <StatTilesSkeleton />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3"><ListCardSkeleton /><ListCardSkeleton /><ListCardSkeleton className="lg:col-span-2 xl:col-span-1" /></div>
+            </SkeletonStatus>
+        </PageShell>
+    )
 
     return (
         <PageShell>
@@ -234,6 +234,7 @@ export default function DashboardPage() {
                     </div>
                 </div>
 
+                {planLoading && <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-2"><ListCardSkeleton rows={3} /><ListCardSkeleton rows={3} /></div>}
                 <MonthPlanning plan={monthPlan} loading={planLoading} error={planError} />
 
                 <BudgetCategoryProgress categories={categoryProgress} />

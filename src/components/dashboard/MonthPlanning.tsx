@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ChevronDown, CircleAlert, CircleCheck } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Skeleton, SkeletonStatus } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { BudgetSummary } from '@/components/presupuesto/BudgetSummary'
 import { formatDateWithLocale, formatMoney } from '@/lib/utils'
@@ -10,16 +11,28 @@ import type { MonthPlan, PlanAlert } from '@/lib/month-planning'
 type PlanningProps = { plan: MonthPlan; loading: boolean; error: string | null; onRetry?: () => void }
 const linkStyle = 'text-xs text-muted-foreground hover:text-foreground transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
+/** Mismo reparto que BudgetSummary: disponible, barra y los tres montos. */
+export function MonthSummarySkeleton() {
+  return (
+    <Card className="p-5">
+      <div className="flex h-6 items-center justify-between"><Skeleton className="w-40" /><Skeleton className="h-5 w-28 rounded-full" /></div>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-2"><Skeleton className="h-10 w-48 sm:h-12" /><Skeleton className="h-6 w-52" /></div>
+      <Skeleton className="mt-5 h-2 w-full rounded-full" /><Skeleton className="mt-2 w-44" />
+      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4">{[0, 1, 2].map(i => <div key={i} className="space-y-2"><Skeleton className="h-3 w-20 max-w-full" /><Skeleton className="h-5 w-16" /></div>)}</div>
+      <Skeleton className="mt-3 h-8 w-full sm:h-4 sm:w-3/4" />
+    </Card>
+  )
+}
+
 export function MonthPlanningSummary({ plan, loading, error, onRetry }: PlanningProps) {
-  if (loading || error) return (
+  if (loading) return <SkeletonStatus label="Cargando presupuesto y compromisos…"><MonthSummarySkeleton /></SkeletonStatus>
+  if (error) return (
     <Card>
-      <CardContent className={loading ? "min-h-56 p-5" : "p-5"}>
-        {loading ? <p role="status" className="text-sm text-muted-foreground">Cargando presupuesto y compromisos…</p> : (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{error}</p>
-            <Button variant="outline" size="sm" onClick={onRetry}>Reintentar</Button>
-          </div>
-        )}
+      <CardContent className="p-5">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <Button variant="outline" size="sm" onClick={onRetry}>Reintentar</Button>
+        </div>
       </CardContent>
     </Card>
   )

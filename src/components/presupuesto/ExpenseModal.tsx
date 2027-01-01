@@ -24,6 +24,7 @@ interface ExpenseModalProps {
   handleAddExpense: (e: React.FormEvent) => void
   handleUpdateExpense: (e: React.FormEvent) => void
   onCancel: () => void
+  saving?: boolean
 }
 
 const ExpenseModal: React.FC<ExpenseModalProps> = ({
@@ -35,15 +36,17 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
   editingExpense,
   handleAddExpense,
   handleUpdateExpense,
-  onCancel
+  onCancel,
+  saving = false
 }) => {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={next => { if (!saving) onOpenChange(next) }}>
+      <DialogContent closeButtonDisabled={saving} className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editingExpense ? "Editar gasto previsto" : "Nuevo gasto previsto"}</DialogTitle>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={editingExpense ? handleUpdateExpense : handleAddExpense}>
+        <form aria-busy={saving} onSubmit={editingExpense ? handleUpdateExpense : handleAddExpense}>
+          <fieldset disabled={saving} className="min-w-0 space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <div>
               <Label htmlFor="budget-description">Descripción</Label>
@@ -100,8 +103,8 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
           </div>
           <ExpenseTagsField value={formData.tags || ""} onChange={tags => setFormData({ ...formData, tags })} />
           <div className="flex gap-2 pt-4">
-            <Button size="form" type="submit" className="flex-1">
-              {editingExpense ? "Guardar cambios" : "Agregar previsto"}
+            <Button size="form" type="submit" className="flex-1" loading={saving}>
+              {saving ? "Guardando…" : editingExpense ? "Guardar cambios" : "Agregar previsto"}
             </Button>
             <Button
               type="button"
@@ -112,6 +115,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
               Cancelar
             </Button>
           </div>
+          </fieldset>
         </form>
       </DialogContent>
     </Dialog>
