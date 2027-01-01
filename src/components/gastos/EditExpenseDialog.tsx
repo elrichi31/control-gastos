@@ -112,7 +112,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={next => { if (!saving) onOpenChange(next) }}>
       <DialogContent
         closeButtonDisabled={saving}
-        className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        className="flex w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         // En el teléfono, enfocar un campo abriría el teclado y taparía el resto de los datos.
         onOpenAutoFocus={event => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) { event.preventDefault(); (event.currentTarget as HTMLElement).focus() } }}
       >
@@ -174,7 +174,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: Props) {
                 </div>
               </details>
             </div>
-            <div className="flex shrink-0 items-center gap-2 border-t bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:py-4">
+            <div className="flex shrink-0 items-center gap-2 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
               <Button size="form" type="button" variant="ghost-destructive" className="-ml-3 px-3" onClick={remove}><Trash2 aria-hidden="true" />Eliminar</Button>
               {foreignTax.enabled && <p className="hidden min-w-0 text-xs text-muted-foreground sm:block">Total <span className="font-semibold tabular-nums text-foreground">{formatMoney(computeForeignTax(Number(formData.amount), foreignTax).total)}</span></p>}
               <Button size="form" type="button" variant="outline" className="ml-auto hidden sm:inline-flex" onClick={() => onOpenChange(false)}>Cancelar</Button>

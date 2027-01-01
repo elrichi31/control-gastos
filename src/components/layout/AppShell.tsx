@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </ExpenseDialogProvider>
     )}
 
-    <Toaster position="top-center" richColors />
+    <Toaster position="top-center" richColors mobileOffset={{ top: "calc(1rem + env(safe-area-inset-top, 0px))" }} />
     <PWAInstallPrompt aboveNav={!isPublicRoute} />
     <MobileRedirect />
   </>

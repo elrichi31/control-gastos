@@ -24,7 +24,7 @@ export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }:
     <DialogContent
       data-expense-entry-dialog=""
       closeButtonDisabled={busy}
-      className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg sm:max-w-xl flex-col gap-0 overflow-hidden p-0"
+      className="flex w-[calc(100vw-1rem)] max-w-lg sm:max-w-xl flex-col gap-0 overflow-hidden p-0"
       onPointerDownOutside={event => event.preventDefault()}
       onEscapeKeyDown={event => { if (busy) event.preventDefault() }}
       onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
