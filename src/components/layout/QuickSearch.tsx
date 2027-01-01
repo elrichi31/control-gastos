@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Plus, Repeat, Search, type LucideIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { navSections } from "@/components/layout/Sidebar"
+import { navSections, pagesOf } from "@/components/layout/Sidebar"
 import { useExpenseDialog } from "@/components/gastos/ExpenseDialogProvider"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { EXPENSE_FILTERS_EVENT, expensesHref } from "@/lib/expense-filter-state"
@@ -39,7 +39,9 @@ export function QuickSearch({ onClose, onEdit }: { onClose: () => void; onEdit: 
     { id: "new", label: "Nuevo gasto", icon: Plus, run: () => openExpense("normal") },
     { id: "new-recurring", label: "Nuevo gasto recurrente", icon: Repeat, run: () => openExpense("recurrente") },
   ].filter(option => matches(option.label))
-  const pages: Option[] = navSections.flatMap(section => section.items).filter(item => matches(item.name))
+  const pages: Option[] = navSections.flatMap(section => section.items)
+    // Las vistas de una misma página llevan su nombre delante: "Estadísticas · Análisis".
+    .flatMap(item => pagesOf(item).map(page => "pages" in item && item.href ? { ...page, name: `${item.name} · ${page.name}` } : page)).filter(item => matches(item.name))
     .map(item => ({ id: item.href, label: item.name, icon: item.icon, run: () => router.push(item.href) }))
   const expenses: Option[] = found.items.map(expense => ({
     id: `expense-${expense.id}`, label: expense.descripcion, detail: `${expense.categoria?.nombre ?? "Sin categoría"} · ${formatDate(expense.fecha)}`, amount: formatMoney(expense.monto),
