@@ -15,7 +15,7 @@ export function EditRecurringExpenseModal({ expense, onClose, onSave }: {
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent
         closeButtonDisabled={busy}
-        className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        className="flex w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         // En el teléfono, enfocar un campo abriría el teclado y taparía el resto de los datos.
         onOpenAutoFocus={event => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) { event.preventDefault(); (event.currentTarget as HTMLElement).focus() } }}
       >

@@ -67,7 +67,7 @@ export function QuickSearch({ onClose, onEdit }: { onClose: () => void; onEdit: 
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="top-3 flex max-h-[min(34rem,calc(100dvh-1.5rem))] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:top-[12vh] sm:max-w-xl">
+      <DialogContent className="top-[calc(0.75rem+env(safe-area-inset-top))] flex max-h-[min(34rem,calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:top-[12vh] sm:max-w-xl">
         <DialogTitle className="sr-only">Buscar</DialogTitle>
         <DialogDescription className="sr-only">Busca gastos por nombre, categoría, etiqueta o monto, o ve a otra sección.</DialogDescription>
         <div className="flex shrink-0 items-center gap-3 border-b pl-4 pr-14">

@@ -233,7 +233,7 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
               </div>
             </details>
           </div>
-          <div className="shrink-0 space-y-2 border-t bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:py-4">
+          <div className="shrink-0 space-y-2 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Total</p>

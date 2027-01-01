@@ -41,7 +41,7 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({
 }) => {
   return (
     <Dialog open={open} onOpenChange={next => { if (!saving) onOpenChange(next) }}>
-      <DialogContent closeButtonDisabled={saving} className="max-w-md max-h-[90dvh] overflow-y-auto">
+      <DialogContent closeButtonDisabled={saving} className="max-w-md">
         <DialogHeader>
           <DialogTitle>{editingExpense ? "Editar gasto previsto" : "Nuevo gasto previsto"}</DialogTitle>
         </DialogHeader>

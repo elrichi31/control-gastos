@@ -269,7 +269,7 @@ export function RecurringExpenseForm({ expense, onSave, onSuccess, onCancel, onS
           </details>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Al año</p>
             <p className="truncate text-2xl font-semibold leading-tight tabular-nums">{formatMoney(costoAnual({ frecuencia: formData.frecuencia, monto: total }))}</p>

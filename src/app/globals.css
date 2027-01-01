@@ -2,6 +2,12 @@
 /* Tailwind 4 reading the v3 JS config (colors, radii, tailwindcss-animate) unchanged. */
 @config "../../tailwind.config.ts";
 
+/* Ventanas centradas en el área visible del iPhone: ni bajo el notch ni bajo la barra de inicio. */
+@utility dialog-safe-area {
+  top: calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem);
+}
+
 /* Tailwind 3 palette for the shades this app uses: v4 redrew them in oklch (more
    saturated, red-600 shifts visibly). Delete this block to adopt the v4 colors. */
 @theme {
