@@ -5,31 +5,77 @@ import type { PlanningRule } from '@/lib/month-planning'
 // Coincidencias entre lo detectado en el correo y los gastos que ya existen.
 export type RecurringMatch = { id: number; fecha: string; esperado: number; cobrado: number; diferencia: number; total: number; impuestos: boolean }
 
-/** Match conservador por nombre completo y calendario (±3 días), nunca solo por precio.
- * Las coincidencias son sugerencias: solamente la confirmación explícita escribe datos. */
-export function findRecurringCandidates(row: PendingMovement & { descripcion: string; descripcion_original?: string }, rules: PlanningRule[], expenses: (ExistingExpense & { gasto_recurrente_id?: number | null })[]): Candidate[] {
-  if (row.tipo !== 'gasto') return []
-  const names = [row.descripcion, row.descripcion_original ?? ''].map(normalizeName)
+type RecurringRow = PendingMovement & { descripcion: string; descripcion_original?: string }
+type RecurringExpense = ExistingExpense & { gasto_recurrente_id?: number | null }
+/** Cobro que ya se enlazó con una regla: evita ofrecer la misma fecha y enseña cómo lo llama el banco. */
+export type LinkedCharge = { recurrente_id: number | null; fecha_programada: string | null; descripcion?: string; monto: number | string }
+
+// El banco muestra la empresa, no el producto. ponytail: lista corta; lo demás se aprende al enlazar a mano.
+const BRANDS = [['apple', 'icloud', 'itunes'], ['openai', 'chatgpt'], ['anthropic', 'claude'], ['google', 'youtube'], ['amazon', 'prime', 'audible'], ['microsoft', 'xbox', 'onedrive'], ['hbo', 'hbomax', 'max']]
+const GENERIC = new Set(['pago', 'plan', 'premium', 'mensual', 'mensualidad', 'anual', 'server', 'servidor', 'servicio', 'cuenta', 'tarjeta', 'suscripcion', 'music', 'cloud', 'casa'])
+
+const near = (a: number, b: number) => b > 0 && Math.abs(a - b) <= b * 0.15
+const brandOf = (word: string) => BRANDS.findIndex(group => group.includes(word))
+const expectedBase = (rule: PlanningRule) => parseStoredForeignTax(rule.impuesto_exterior)?.base ?? Number(rule.monto)
+
+/** "ANTHROPIC* CLAUDE SUB +1415… US" → "anthropic claude"; una transferencia conserva el nombre completo. */
+function merchantKey(descripcion: string) {
+  const name = normalizeName(descripcion)
+  return /^(transferencia|deuna) a /.test(name) ? name : name.split(' ').filter(word => !/\d/.test(word)).slice(0, 2).join(' ')
+}
+
+/** El nombre completo basta. Una palabra en común, la marca o un enlace anterior exigen además un monto parecido (±15%). */
+function recognizes(rule: PlanningRule, row: RecurringRow, links: LinkedCharge[]) {
+  const name = normalizeName(rule.descripcion)
+  const mails = [row.descripcion, row.descripcion_original ?? ''].map(normalizeName)
+  if (name.length >= 4 && mails.some(mail => ` ${mail} `.includes(` ${name} `))) return true
+  const key = merchantKey(row.descripcion_original ?? row.descripcion)
+  if (key && links.some(link => link.recurrente_id === rule.id && link.descripcion && merchantKey(link.descripcion) === key && near(row.monto, Number(link.monto)))) return true
+  if (!near(row.monto, expectedBase(rule))) return false
+  const mailWords = new Set(mails.flatMap(mail => mail.split(' ')))
+  const mailBrands = new Set([...mailWords].map(brandOf).filter(brand => brand >= 0))
+  return [...name.split(' '), name.replace(/ /g, '')].some(word => mailBrands.has(brandOf(word)) ||
+    (word.length >= 4 && !/^\d+$/.test(word) && !GENERIC.has(word) && mailWords.has(word)))
+}
+
+/** Vencimientos de la regla a ±days del correo que aún se pueden confirmar, del más cercano al más lejano. */
+function occurrences(row: RecurringRow, rule: PlanningRule, expenses: RecurringExpense[], links: LinkedCharge[], days: number): Candidate[] {
   const result: Candidate[] = []
-  for (const rule of rules) {
-    const name = normalizeName(rule.descripcion)
-    if (name.length < 4 || !names.some(n => ` ${n} `.includes(` ${name} `))) continue
-    for (let offset = -3; offset <= 3; offset++) {
-      const date = new Date(Date.parse(row.fecha) + offset * DAY)
-      const fecha = date.toISOString().slice(0, 10)
-      if (fecha < rule.fecha_inicio || (rule.fecha_fin && fecha > rule.fecha_fin)) continue
-      if (!scheduledOn(rule, date)) continue
-      const expense = expenses.find(e => e.gasto_recurrente_id === rule.id && e.fecha === fecha)
-      // Una fecha omitida/consumida o anterior al cursor no se vuelve a crear.
-      if (!expense && (!rule.activo || !rule.proxima_fecha || fecha < rule.proxima_fecha || (rule.ultima_fecha_generada && fecha <= rule.ultima_fecha_generada))) continue
-      const tax = parseStoredForeignTax(rule.impuesto_exterior)
-      const expected = tax?.base ?? Number(rule.monto)
-      result.push({ gasto: expense ?? { id: -rule.id, descripcion: rule.descripcion, monto: Number(rule.monto), fecha }, kind: 'otro', dias: Math.abs(offset),
-        recurrente: { id: rule.id, fecha, esperado: expected, cobrado: row.monto, diferencia: Math.round((row.monto - expected) * 100) / 100, total: computeForeignTax(row.monto, foreignTaxFromStored(tax)).total, impuestos: !!tax } })
-    }
+  for (let offset = -days; offset <= days; offset++) {
+    const date = new Date(Date.parse(row.fecha) + offset * DAY)
+    const fecha = date.toISOString().slice(0, 10)
+    if (fecha < rule.fecha_inicio || (rule.fecha_fin && fecha > rule.fecha_fin)) continue
+    if (!scheduledOn(rule, date)) continue
+    if (links.some(link => link.recurrente_id === rule.id && link.fecha_programada === fecha)) continue
+    const expense = expenses.find(e => e.gasto_recurrente_id === rule.id && e.fecha === fecha)
+    // Una fecha omitida/consumida o anterior al cursor no se vuelve a crear.
+    if (!expense && (!rule.activo || !rule.proxima_fecha || fecha < rule.proxima_fecha || (rule.ultima_fecha_generada && fecha <= rule.ultima_fecha_generada))) continue
+    const tax = parseStoredForeignTax(rule.impuesto_exterior)
+    const expected = expectedBase(rule)
+    result.push({ gasto: expense ?? { id: -rule.id, descripcion: rule.descripcion, monto: Number(rule.monto), fecha }, kind: 'otro', dias: Math.abs(offset),
+      recurrente: { id: rule.id, fecha, esperado: expected, cobrado: row.monto, diferencia: Math.round((row.monto - expected) * 100) / 100, total: computeForeignTax(row.monto, foreignTaxFromStored(tax)).total, impuestos: !!tax } })
   }
   return result.sort((a, b) => a.dias - b.dias)
 }
+
+const byCloseness = (a: Candidate, b: Candidate) => a.dias - b.dias || Math.abs(a.recurrente!.diferencia) - Math.abs(b.recurrente!.diferencia)
+
+/** Sugerencias por comercio y calendario (±3 días), nunca solo por precio.
+ * Solamente la confirmación explícita escribe datos. */
+export function findRecurringCandidates(row: RecurringRow, rules: PlanningRule[], expenses: RecurringExpense[], links: LinkedCharge[] = []): Candidate[] {
+  if (row.tipo !== 'gasto') return []
+  return rules.filter(rule => recognizes(rule, row, links)).flatMap(rule => occurrences(row, rule, expenses, links, 3)).sort(byCloseness)
+}
+
+/** Para enlazar a mano: el vencimiento más cercano de cada regla, sin mirar el nombre (mismos límites que la RPC). */
+export function findLinkableRecurring(row: RecurringRow, rules: PlanningRule[], expenses: RecurringExpense[], links: LinkedCharge[] = []): Candidate[] {
+  if (row.tipo !== 'gasto') return []
+  return rules.flatMap(rule => occurrences(row, rule, expenses, links, rule.frecuencia === 'semanal' ? 3 : 15).slice(0, 1)).sort(byCloseness)
+}
+
+/** Una diferencia grande suele ser un gasto compartido, no un cambio de precio: por defecto se respeta el monto propio. */
+export const looksShared = (match: RecurringMatch) => match.cobrado > match.esperado * 1.25
+
 export type RecurringEmailStatus = { estado: 'confirmado' | 'sin_confirmar' | 'sin_vencimientos'; fecha: string | null; fecha_correo?: string; monto?: number }
 export type RecurringEmailEvidence = { recurrente_id: number | null; fecha_programada: string | null; fecha: string; monto: number }
 
@@ -42,6 +88,10 @@ function scheduledOn(rule: PlanningRule, date: Date) {
 
 /** Último vencimiento del calendario; la ausencia de evidencia NO demuestra impago. */
 export function recurringEmailStatus(rule: PlanningRule, evidence: RecurringEmailEvidence[], today: string): RecurringEmailStatus {
+  // El banco puede cobrar unos días antes del vencimiento: ese cobro ya confirmado manda.
+  const limit = new Date(Date.parse(today) + 15 * DAY).toISOString().slice(0, 10)
+  const early = evidence.find(c => c.recurrente_id === rule.id && c.fecha_programada && c.fecha_programada > today && c.fecha_programada <= limit)
+  if (early) return { estado: 'confirmado', fecha: early.fecha_programada, fecha_correo: early.fecha, monto: Number(early.monto) }
   const end = rule.fecha_fin && rule.fecha_fin < today ? rule.fecha_fin : today
   for (let offset = 0; offset <= 366; offset++) {
     const date = new Date(Date.parse(end) - offset * DAY)

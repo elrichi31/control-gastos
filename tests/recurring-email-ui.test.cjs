@@ -18,7 +18,7 @@ test('lista recurrente muestra confirmación en desktop y móvil sin reemplazar 
   const rule = { id: 7, descripcion: 'Netflix', monto: 10, activo: true, frecuencia: 'mensual', dia_mes: 15, fecha_inicio: '2026-01-01', categoria_id: 1, metodo_pago_id: 2 }
   let index = 0
   const slots = [[rule], [{ id: 1, nombre: 'Entretenimiento' }], [{ id: 2, nombre: 'Crédito' }], false]
-  slots[10] = { 7: { estado: 'confirmado', fecha: '2026-10-15', monto: 12 } }
+  slots[10] = { 7: { estado: 'confirmado', fecha: '2026-10-15', fecha_correo: '2026-10-15', monto: 12 } }
   React.useState = initial => [typeof initial === 'function' ? initial() : initial, () => {}]
   React.useEffect = () => {}; React.useMemo = fn => fn()
   remoteFixtures.set('recurring:list', () => slots[0])
@@ -27,7 +27,7 @@ test('lista recurrente muestra confirmación en desktop y móvil sin reemplazar 
   let tree
   try { tree = RecurringExpenseList() } finally { Object.assign(React, original) }
   const html = renderToStaticMarkup(tree)
-  assert.equal((html.match(/Confirmado por correo/g) || []).length, 2)
+  assert.equal((html.match(/>Cobrado</g) || []).length, 2)
   assert.match(html, /10\.00/)
-  assert.match(html, /2026-10-15/)
+  assert.match(html, /15 oct 2026/)
 })

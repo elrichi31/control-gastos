@@ -20,7 +20,7 @@ function elements(node) { if (!node || typeof node !== 'object') return []; retu
 async function harness(run) {
   const originals = Object.fromEntries(['useState', 'useEffect', 'useMemo', 'useRef', 'useCallback'].map(k => [k, React[k]]))
   let index = 0, refIndex = 0, effectIndex = 0, unsubscribe; const slots = [true, [row(1), row(2)], [{ id: 1, nombre: 'Comida' }]], refs = []
-  React.useState = initial => { const key = [3,4,5,6,7,9,10,12,13,14,15,19,20,21,22][index++]; if (!(key in slots)) slots[key] = typeof initial === 'function' ? initial() : initial; return [slots[key], value => { slots[key] = typeof value === 'function' ? value(slots[key]) : value }] }
+  React.useState = initial => { const key = [3,4,5,6,7,9,10,12,13,14,15,19,20,21,22,23,24,25,26][index++]; if (!(key in slots)) slots[key] = typeof initial === 'function' ? initial() : initial; return [slots[key], value => { slots[key] = typeof value === 'function' ? value(slots[key]) : value }] }
   React.useEffect = fn => { if (effectIndex++ === 0 && !unsubscribe) unsubscribe = fn() }; React.useMemo = fn => fn(); React.useCallback = fn => fn
   React.useRef = initial => { const key = refIndex++; return refs[key] ||= { current: initial } }
   remoteFixtures.set('email-review:page', () => ({ enabled: slots[0], pendientes: slots[1], total: slots[1].length, page: 1, pages: 1 }))
@@ -46,6 +46,21 @@ test('recurrente muestra aumento y solo cambia próximos precios con consentimie
     button.props.onClick()
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.deepEqual(calls, [{ recurrente: { id: 901, recurrente_id: 7, fecha: '2026-10-15', esperado: 10, actualizar_precio: true } }])
+  })
+})
+
+test('un cobro sin reconocer se enlaza desde su menú, conservando mi parte si es compartido', async () => {
+  await harness(async ({ slots, render }) => {
+    slots[1] = [row(5, { descripcion: 'SMARTFIT EC', enlazables: [{ gasto: { id: 20, descripcion: 'Gimnasio', monto: 11.5, fecha: '2026-10-05' }, kind: 'otro', dias: 1, recurrente: { id: 7, fecha: '2026-10-05', esperado: 11.5, cobrado: 20, diferencia: 8.5, total: 20, impuestos: false } }] })]
+    const calls = []
+    global.fetch = async (url, options) => { if (options?.method === 'PATCH') calls.push(JSON.parse(options.body)); return { ok: true, json: async () => ({ vinculados: 1, enabled: true, pendientes: [] }) } }
+    render().find(x => x.props?.label === 'Más acciones de SMARTFIT EC').props.items.find(i => i.label === 'Es un gasto recurrente').onSelect()
+    const tree = render()
+    assert.equal(tree.find(x => x.props?.['aria-label'] === 'Mantener mi monto de Gimnasio').props.checked, true)
+    assert.equal(tree.some(x => x.props?.['aria-label'] === 'Actualizar próximos cobros de Gimnasio'), false)
+    tree.find(x => x.props?.onClick && React.Children.toArray(x.props.children).includes('Marcar cobrado')).props.onClick()
+    await new Promise(resolve => setTimeout(resolve, 20))
+    assert.deepEqual(calls, [{ recurrente: { id: 5, recurrente_id: 7, fecha: '2026-10-05', esperado: 11.5, actualizar_precio: false, mantener_monto: true, manual: true } }])
   })
 })
 

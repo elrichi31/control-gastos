@@ -1,7 +1,7 @@
 require('./helpers/register-ts.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { findRecurringCandidates, recurringEmailStatus } = require('../src/lib/email-matches.ts')
+const { findLinkableRecurring, findRecurringCandidates, recurringEmailStatus } = require('../src/lib/email-matches.ts')
 const rule = (extra = {}) => ({ id: 7, descripcion: 'Netflix', monto: 10, activo: true, frecuencia: 'mensual', dia_mes: 15, fecha_inicio: '2026-01-01', proxima_fecha: '2026-11-15', ultima_fecha_generada: '2026-10-15', ...extra })
 const row = (extra = {}) => ({ tipo: 'gasto', descripcion: 'NETFLIX.COM', monto: 12, fecha: '2026-10-16', ...extra })
 const expense = { id: 20, gasto_recurrente_id: 7, descripcion: 'Netflix', monto: 10, fecha: '2026-10-15' }
@@ -51,11 +51,11 @@ test('indicador explica sin confirmar y enlaza a revisar el correo, sin afirmar 
   const { RecurringEmailIndicator } = require('../src/components/gastos-recurrentes/RecurringEmailIndicator.tsx')
   const html = renderToStaticMarkup(React.createElement(RecurringEmailIndicator, { status: { estado: 'sin_confirmar', fecha: '2026-10-15' } }))
   assert.match(html, /Sin confirmar por correo/)
-  assert.match(html, /2026-10-15/)
+  assert.match(html, /15 oct 2026/)
   assert.match(html, /href="\/gastos-correo"/)
   assert.doesNotMatch(html, /no cobrado|impago/i)
   const confirmed = renderToStaticMarkup(React.createElement(RecurringEmailIndicator, { status: { estado: 'confirmado', fecha: '2026-10-15', monto: 12 } }))
-  assert.match(confirmed, /Confirmado por correo/)
+  assert.match(confirmed, />Cobrado</)
   assert.match(confirmed, /12/)
 })
 
@@ -72,4 +72,43 @@ test('recurrente: reconoce un precio distinto por comercio y calendario, sin usa
   assert.equal(candidate.gasto.id, 20)
   assert.deepEqual(candidate.recurrente, { id: 7, fecha: '2026-10-15', esperado: 10, cobrado: 12, diferencia: 2, total: 12, impuestos: false })
   assert.equal(findRecurringCandidates(row({ descripcion: 'Spotify', monto: 10 }), [rule()], [expense]).length, 0)
+})
+
+// Textos como los manda el banco: la empresa va primero y el producto recortado.
+test('reconoce el cobro aunque el banco no use el nombre del recurrente, si el monto y la fecha encajan', () => {
+  const tax = base => ({ base, selected: ['iva_digital'], customRate: '' })
+  const base = { frecuencia: 'mensual', activo: true, fecha_inicio: '2026-01-01', proxima_fecha: '2027-01-08' }
+  const claude = { ...base, id: 34, descripcion: 'Claude Pro', monto: 23, impuesto_exterior: tax(20), dia_mes: 28 }
+  const icloud = { ...base, id: 27, descripcion: 'Icloud 50GB', monto: 1.14, impuesto_exterior: tax(0.99), dia_mes: 8 }
+  const music = { ...base, id: 32, descripcion: 'Apple Music', monto: 4.59, impuesto_exterior: tax(3.99), dia_mes: 8 }
+  const contabo = { ...base, id: 35, descripcion: 'Contabo 1', monto: 6.07, impuesto_exterior: tax(5.28), dia_mes: 13 }
+  const rules = [claude, icloud, music, contabo]
+  const expenses = [[34, '2026-12-28'], [27, '2026-12-08'], [32, '2026-12-08'], [35, '2026-12-13']].map(([rule, fecha], i) => ({ id: 100 + i, gasto_recurrente_id: rule, descripcion: 'x', monto: 1, fecha }))
+  const match = (descripcion, monto, fecha) => findRecurringCandidates(row({ descripcion, monto, fecha }), rules, expenses).map(c => c.recurrente.id)
+  assert.deepEqual(match('ANTHROPIC* CLAUDE SUB +14152360599 US', 20, '2026-12-30'), [34])
+  assert.deepEqual(match('APPLE.COM/BILL 866-712-7753 US', 0.99, '2026-12-09'), [27])
+  assert.deepEqual(match('APPLE.COM BILL CUPERTINO US', 3.99, '2026-12-08'), [32])
+  assert.deepEqual(match('PAYPAL *CONTABO 35314369001 CZ', 5.22, '2026-12-13'), [35])
+  assert.deepEqual(match('APPLE.COM/BILL 866-712-7753 US', 1.42, '2026-12-08'), [], 'otra compra en Apple no es la suscripción')
+  assert.deepEqual(match('ANTHROPIC* CLAUDE SUB +14152360599 US', 20, '2026-12-15'), [], 'fuera de fecha')
+  assert.deepEqual(match('SUPERMAXI 12 DE OCT', 20, '2026-12-28'), [])
+})
+
+test('enlazar a mano enseña el nombre del banco y no vuelve a ofrecer un vencimiento ya cobrado', () => {
+  const gym = rule({ descripcion: 'Gimnasio', monto: 30, proxima_fecha: '2026-12-15', ultima_fecha_generada: '2026-11-15' })
+  const expenses = [{ ...expense, id: 21, fecha: '2026-10-15' }, { ...expense, id: 22, fecha: '2026-11-15' }]
+  const october = row({ descripcion: 'SMARTFIT EC 001', monto: 30, fecha: '2026-10-21' })
+  assert.equal(findRecurringCandidates(october, [gym], expenses).length, 0)
+  const manual = findLinkableRecurring(october, [gym], expenses)
+  assert.deepEqual(manual.map(c => [c.gasto.id, c.recurrente.fecha]), [[21, '2026-10-15']])
+  const links = [{ recurrente_id: 7, fecha_programada: '2026-10-15', descripcion: 'SMARTFIT EC 001', monto: 30 }]
+  assert.equal(findLinkableRecurring(october, [gym], expenses, links).length, 0)
+  const november = row({ descripcion: 'SMARTFIT EC 009', monto: 30, fecha: '2026-11-16' })
+  assert.equal(findRecurringCandidates(november, [gym], expenses, links)[0].gasto.id, 22)
+  assert.equal(findRecurringCandidates({ ...november, monto: 80 }, [gym], expenses, links).length, 0)
+})
+
+test('un cobro confirmado unos días antes del vencimiento ya aparece como cobrado', () => {
+  const evidence = [{ recurrente_id: 7, fecha_programada: '2026-10-15', fecha: '2026-10-13', monto: 10 }]
+  assert.deepEqual(recurringEmailStatus(rule(), evidence, '2026-10-13'), { estado: 'confirmado', fecha: '2026-10-15', fecha_correo: '2026-10-13', monto: 10 })
 })

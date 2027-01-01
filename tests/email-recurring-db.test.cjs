@@ -93,3 +93,34 @@ test('PostgreSQL: confirmar reutiliza el gasto generado y cambia solo este cobro
     await db.exec(migration())
   } finally { await db.close() }
 })
+
+const linkMigration = () => fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261020_email_recurring_link.sql'), 'utf8')
+const link = (db, { keep = true, update = false, mail = 1 } = {}) => db.query("SELECT confirm_email_recurring($1,$2,1,'2026-10-15',$3,10,null,$4) AS result", [owner, mail, update, keep])
+const amounts = async db => (await db.query('SELECT (SELECT array_agg(monto::float8) FROM gasto) AS gastos,(SELECT monto::float8 FROM gasto_recurrente) AS regla')).rows[0]
+test('PostgreSQL: mantener mi monto marca el cobro sin cambiar el gasto ni la regla', async () => {
+  const db = await setup(); try {
+    await db.exec(migration()); await db.exec(linkMigration()); await db.exec(linkMigration())
+    await db.exec("SELECT process_recurring_expenses('2026-10-15'::date,200); UPDATE gasto SET monto=9; UPDATE correo_consumo SET monto=20")
+    await assert.rejects(() => link(db, { update: true }), /inválida/)
+    assert.equal((await link(db)).rows[0].result.vinculados, 1)
+    assert.deepEqual(await amounts(db), { gastos: [9], regla: 10 })
+    await assert.rejects(() => link(db, { mail: 2 }), /confirmado/)
+  } finally { await db.close() }
+})
+test('PostgreSQL: mantener mi monto antes del cron usa el de la regla y no duplica', async () => {
+  const db = await setup(); try {
+    await db.exec(migration()); await db.exec(linkMigration())
+    await link(db)
+    await db.exec("SELECT process_recurring_expenses('2026-10-15'::date,200)")
+    assert.deepEqual(await amounts(db), { gastos: [10], regla: 10 })
+  } finally { await db.close() }
+})
+test('PostgreSQL: la nueva RPC acepta las llamadas anteriores, hasta 15 días, y sigue cerrada al público', async () => {
+  const db = await setup(); try {
+    await db.exec(migration()); await db.exec(linkMigration())
+    await db.exec('SET ROLE anon'); await assert.rejects(() => confirm(db), /permission denied/); await db.exec('RESET ROLE')
+    await db.exec("UPDATE correo_consumo SET fecha='2026-10-31' WHERE id=1"); await assert.rejects(() => confirm(db), /inválida/)
+    await db.exec("UPDATE correo_consumo SET fecha='2026-10-30' WHERE id=1")
+    assert.equal((await confirm(db)).rows[0].result.monto, 12)
+  } finally { await db.close() }
+})
