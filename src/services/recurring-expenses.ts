@@ -37,6 +37,8 @@ export async function fetchRecurringExpenses(): Promise<GastoRecurrente[]> {
 export async function deleteRecurringExpense(id: number): Promise<void> {
   const response = await fetch(`${API_BASE}/${id}`, {
     method: 'DELETE',
+    // Sin cuerpo también hace falta: el servidor responde 415 si no llega.
+    headers: { 'Content-Type': 'application/json' },
   })
 
   if (!response.ok) {
@@ -81,7 +83,7 @@ export async function fetchRecurringPlan(month: string, signal?: AbortSignal): P
 
 /** Omite el próximo cobro; devuelve la fecha omitida. */
 export async function skipRecurringCharge(id: number): Promise<{ omitida: string }> {
-  const response = await fetch(`${API_BASE}/${id}/saltar`, { method: 'POST' })
+  const response = await fetch(`${API_BASE}/${id}/saltar`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(body.error || 'No se pudo saltar el cobro')
   return body
