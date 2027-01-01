@@ -1,6 +1,7 @@
 "use client"
 
 import { CalendarDays, Receipt, Target, Wallet, type LucideIcon } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatMoney } from "@/lib/utils"
 import { BudgetIndicator, getBudgetIndicator } from "./BudgetIndicator"
 
@@ -36,6 +37,19 @@ function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-4" /></span>
       <div className="min-w-0"><p className="text-xs text-muted-foreground">{label}</p><p className="truncate text-lg font-semibold tabular-nums">{value}</p></div>
+    </div>
+  )
+}
+
+export function MonthOverviewSkeleton() {
+  return (
+    <div className="space-y-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-5">
+        <div className="min-w-0 flex-1"><Skeleton className="mt-1 h-5 w-48 max-w-full" /><Skeleton className="mt-4 h-9 w-44 max-w-full sm:h-11" /><Skeleton className="mt-3 w-64 max-w-full" /></div>
+        <Skeleton className="size-28 shrink-0 rounded-full sm:size-32" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="flex h-[70px] items-center gap-3 rounded-xl border border-border px-4"><Skeleton className="size-9 rounded-lg" /><div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-24" /></div></div>)}</div>
+      <div><Skeleton className="mb-2 h-3 w-20" /><Skeleton className="h-24 w-full" /><Skeleton className="mt-1.5 h-4 w-full" /></div>
     </div>
   )
 }

@@ -4,8 +4,9 @@ import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { useExpenseDialog } from "@/components/gastos/ExpenseDialogProvider"
 import type { Gasto } from "@/types"
+import { OpeningNotice } from "@/components/ui/spinner"
 
-const fallback = () => <p role="status" className="fixed inset-x-4 top-20 z-50 rounded-lg border bg-background p-4 text-center shadow-lg">Abriendo…</p>
+const fallback = () => <OpeningNotice>Abriendo…</OpeningNotice>
 const QuickSearch = dynamic(() => import("./QuickSearch").then(m => m.QuickSearch), { loading: fallback })
 const EditExpenseDialog = dynamic(() => import("@/components/gastos/EditExpenseDialog").then(m => m.EditExpenseDialog), { loading: fallback })
 

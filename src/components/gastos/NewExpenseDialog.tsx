@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Receipt, ReceiptText, Repeat2 } from "lucide-react"
 import dynamic from "next/dynamic"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { ExpenseForm } from "./ExpenseForm"
@@ -11,7 +12,7 @@ import type { Gasto } from "@/types"
 import type { ExpenseKind } from "./ExpenseDialogProvider"
 
 const RecurringExpenseForm = dynamic(() => import("@/components/gastos-recurrentes/RecurringExpenseForm").then(module => module.RecurringExpenseForm), {
-  loading: () => <p role="status" className="px-5 py-6 text-sm text-muted-foreground sm:px-7">Cargando formulario…</p>,
+  loading: () => <p role="status" className="flex min-h-72 items-center justify-center gap-2 text-sm text-muted-foreground"><Spinner />Cargando formulario…</p>,
 })
 
 export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }: { initialKind: ExpenseKind; repeat?: Gasto; onClose: () => void; restoreFocus: () => void }) {

@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
               {error && <AuthNotice tone="error">{error}</AuthNotice>}
               {success && <AuthNotice>{success}</AuthNotice>}
 
-              <Button type="submit" disabled={isLoading || Boolean(success)} className="w-full">
+              <Button type="submit" loading={isLoading} disabled={Boolean(success)} className="w-full">
                 {isLoading ? 'Guardando…' : 'Cambiar contraseña'}
               </Button>
             </form>

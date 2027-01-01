@@ -6,7 +6,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import { PageShell, PageHeader } from "@/components/ui/page-layout"
 import { PageTitle } from "@/components/layout/PageTitle"
 import dynamic from "next/dynamic"
-const ExportarDatos = dynamic(() => import("@/components/detalle-gastos/ExportarDatos").then(m => m.ExportarDatos), { loading: () => <Button variant="outline" disabled>Exportar…</Button> })
+import { Download } from "lucide-react"
+import { RowsSkeleton, Skeleton, SkeletonStatus, StatTilesSkeleton } from "@/components/ui/skeleton"
+// Igual al botón real para que la cabecera no salte.
+const ExportLoading = () => <Button variant="outline" size="sm" disabled><Download aria-hidden="true" />Exportar</Button>
+const ExportarDatos = dynamic(() => import("@/components/detalle-gastos/ExportarDatos").then(m => m.ExportarDatos), { loading: () => <ExportLoading /> })
 import { EstadisticasResumen } from "@/components/detalle-gastos/EstadisticasResumen"
 import { FiltrosGastos } from "@/components/detalle-gastos/FiltrosGastos"
 import { ListaGastosAgrupados } from "@/components/detalle-gastos/ListaGastosAgrupados"
@@ -50,12 +54,16 @@ export default function DetalleGastosPage() {
   // Loading state
   if (loading) {
     return (
-      <PageShell>
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-muted rounded w-1/4"></div>
-          <div className="h-32 bg-muted rounded"></div>
-          <div className="h-96 bg-muted rounded"></div>
-        </div>
+      <PageShell fill>
+        <PageHeader title="Detalle de gastos" description="Análisis detallado y filtrado de todos tus gastos." actions={<ExportLoading />} />
+        <SkeletonStatus label="Cargando tus gastos" className="space-y-4">
+          <StatTilesSkeleton />
+          <div className="space-y-2 pt-3">
+            <div className="flex flex-wrap gap-2"><Skeleton className="h-11 w-full rounded-lg sm:h-9 sm:w-64" /><Skeleton className="h-10 min-w-0 flex-1 rounded-lg sm:h-9 sm:max-w-36" /><Skeleton className="h-10 min-w-0 flex-1 rounded-lg sm:h-9 sm:max-w-36" />{[0, 1].map(i => <Skeleton key={i} className="hidden h-9 w-36 rounded-lg sm:block" />)}</div>
+            <Skeleton className="hidden h-5 w-20 sm:block" />
+          </div>
+          <Card className="overflow-hidden"><RowsSkeleton rows={7} wide /></Card>
+        </SkeletonStatus>
       </PageShell>
     )
   }

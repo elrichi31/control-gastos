@@ -1,12 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown, LoaderCircle } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { ChipsSkeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ChipGroup, FieldLabel } from "@/components/gastos/ExpenseFields"
@@ -162,7 +163,6 @@ export function RecurringExpenseForm({ expense, onSave, onSuccess, onCancel, onS
     <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <fieldset disabled={isSubmitting} className="contents">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:space-y-5 sm:px-7 sm:py-5">
-          {catalogs.isPending && <p role="status" className="text-xs text-muted-foreground">Cargando categorías y métodos de pago…</p>}
           {catalogs.error && <div role="alert" className="space-y-2 text-sm"><p>No se pudieron cargar las opciones.</p><Button type="button" size="sm" variant="outline" onClick={() => void catalogs.refetch()}>Reintentar</Button></div>}
 
           <div className="grid items-start gap-4 sm:grid-cols-2 sm:gap-5">
@@ -213,6 +213,11 @@ export function RecurringExpenseForm({ expense, onSave, onSuccess, onCancel, onS
             </div>
           )}
 
+          {catalogs.isPending && <>
+            <span role="status" className="sr-only">Cargando categorías y métodos de pago…</span>
+            <div className="space-y-2"><FieldLabel>Categoría</FieldLabel><ChipsSkeleton /></div>
+            <div className="space-y-2"><FieldLabel>Método de pago</FieldLabel><ChipsSkeleton /></div>
+          </>}
           {ready && <>
             <div className="min-w-0 space-y-2">
               <FieldLabel id="rec-category-label">Categoría</FieldLabel>
@@ -271,8 +276,8 @@ export function RecurringExpenseForm({ expense, onSave, onSuccess, onCancel, onS
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {onCancel && <Button size="form" type="button" variant="outline" className="hidden sm:inline-flex" onClick={onCancel}>Cancelar</Button>}
-            <Button size="form" type="submit" className="min-w-36" disabled={isSubmitting || !ready}>
-              {isSubmitting ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Guardando…</> : expense ? "Guardar cambios" : "Crear recurrente"}
+            <Button size="form" type="submit" className="min-w-36" disabled={!ready} loading={isSubmitting}>
+              {isSubmitting ? "Guardando…" : expense ? "Guardar cambios" : "Crear recurrente"}
             </Button>
           </div>
         </div>

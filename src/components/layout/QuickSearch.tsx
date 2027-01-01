@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Plus, Repeat, Search, type LucideIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Spinner } from "@/components/ui/spinner"
 import { navSections, pagesOf } from "@/components/layout/Sidebar"
 import { useExpenseDialog } from "@/components/gastos/ExpenseDialogProvider"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
@@ -77,7 +78,7 @@ export function QuickSearch({ onClose, onEdit }: { onClose: () => void; onEdit: 
             className="h-16 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-          {query.trim() && loading && <p role="status" className="px-3 py-2 text-sm text-muted-foreground">Cargando tus gastos…</p>}
+          {query.trim() && loading && <p role="status" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground"><Spinner />Cargando tus gastos…</p>}
           {query.trim() && error && <p role="alert" className="px-3 py-2 text-sm text-destructive">No se pudieron cargar tus gastos.</p>}
           {query.trim() && !loading && !error && found.total === 0 && <p role="status" className="px-3 py-3 text-sm text-muted-foreground">Ningún gasto coincide con “{query.trim()}”.</p>}
           <div id={listId} role="listbox" aria-label="Resultados">

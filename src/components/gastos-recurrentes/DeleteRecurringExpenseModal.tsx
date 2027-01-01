@@ -71,7 +71,7 @@ export function DeleteRecurringExpenseModal({
             disabled={isDeleting}
             className="w-full"
           >
-            {isDeleting ? "Eliminando..." : "Eliminar gasto recurrente completo"}
+            {isDeleting ? "Eliminando…" : "Eliminar gasto recurrente completo"}
           </Button>
           
           <Button

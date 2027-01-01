@@ -18,6 +18,9 @@ interface BudgetContentProps {
   currentMonth: number
   availableMonths: { name: string; value: string; number: number; disabled?: boolean }[]
   areAllMonthsUsed: boolean
+  /** Número del mes que se está creando o quitando. */
+  addingMonth: number | null
+  removingMonth: number | null
 }
 
 export function BudgetContent({
@@ -31,7 +34,9 @@ export function BudgetContent({
   canAddMonth,
   currentMonth,
   availableMonths,
-  areAllMonthsUsed
+  areAllMonthsUsed,
+  addingMonth,
+  removingMonth
 }: BudgetContentProps) {
   const currentMonths = monthsByYear[selectedYear] || []
   const monthlyData = dataByYear[selectedYear] || {}
@@ -53,6 +58,7 @@ export function BudgetContent({
           isOpen={isMonthDialogOpen}
           setIsOpen={setIsMonthDialogOpen}
           onAdd={handleAddMonth}
+          addingMonth={addingMonth}
         />
       )
     } else {
@@ -73,6 +79,8 @@ export function BudgetContent({
         monthlyData={monthlyData}
         currentMonth={currentMonth}
         onRemoveMonth={onRemoveMonth}
+        addingMonth={addingMonth}
+        removingMonth={removingMonth}
         availableMonths={availableMonths}
         isMonthDialogOpen={isMonthDialogOpen}
         setIsMonthDialogOpen={setIsMonthDialogOpen}

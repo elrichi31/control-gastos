@@ -1,6 +1,7 @@
 import { useRemoteQuery } from "@/hooks/useRemoteData"
 import { queryKeys } from "@/lib/query/client"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton, SkeletonStatus } from "@/components/ui/skeleton"
 import { fetchAvailableYears } from "@/services/budget-general"
 
 interface YearSelectorProps {
@@ -16,7 +17,7 @@ export function YearSelector({ selectedYear, setSelectedYear }: YearSelectorProp
 
   if (loading) {
     return (
-      <div className="w-full sm:w-36 h-10 bg-muted rounded-md animate-pulse" />
+      <SkeletonStatus label="Cargando años"><Skeleton className="h-11 w-24 rounded-lg sm:h-10 sm:w-36" /></SkeletonStatus>
     )
   }
 
