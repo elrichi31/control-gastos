@@ -62,3 +62,25 @@ test('PostgreSQL: legacy and trigger functions are not executable by the public 
     assert.ok((await db.query('SELECT updated_at FROM t')).rows[0].updated_at)
   } finally { await db.close() }
 })
+
+test('PostgreSQL: new tables start closed to the public roles and stay open to service_role', async () => {
+  const db = new PGlite()
+  try {
+    // Mirrors Supabase's defaults for objects created by postgres in public.
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+      ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+      ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+      CREATE TABLE antes(id int);`)
+    const migration = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261022_private_default_privileges.sql'), 'utf8')
+    await db.exec(migration)
+    await db.exec(migration) // re-applying is safe
+    await db.exec('CREATE TABLE nueva(id serial PRIMARY KEY, n int)')
+    const can = async (role, table) => (await db.query(`SELECT has_table_privilege($1, $2, 'SELECT,INSERT,UPDATE,DELETE') AS ok`, [role, table])).rows[0].ok
+    for (const role of ['anon', 'authenticated']) {
+      assert.equal(await can(role, 'nueva'), false, `${role} can reach a new table`)
+      assert.equal((await db.query(`SELECT has_sequence_privilege($1, 'nueva_id_seq', 'USAGE,SELECT,UPDATE') AS ok`, [role])).rows[0].ok, false)
+      assert.equal(await can(role, 'antes'), true, 'existing grants are untouched')
+    }
+    await db.exec('SET ROLE service_role; INSERT INTO nueva(n) VALUES (1); RESET ROLE')
+  } finally { await db.close() }
+})

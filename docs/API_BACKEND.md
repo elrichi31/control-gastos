@@ -186,7 +186,7 @@ Authorization: Bearer <access_token_actual>
 **Validaciones**
 
 - `firstName`, `lastName`, `email` y `password` son obligatorios.
-- `password` debe tener al menos 6 caracteres.
+- `password` debe tener al menos 10 caracteres.
 
 **Respuesta exitosa (`200`)**
 

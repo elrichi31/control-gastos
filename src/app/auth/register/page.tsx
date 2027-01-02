@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/auth/PasswordInput'
+import { PASSWORD_MIN } from '@/lib/auth/password-policy'
 import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
@@ -63,8 +64,8 @@ export default function RegisterPage() {
       return
     }
 
-    if (formData.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+    if (formData.password.length < PASSWORD_MIN) {
+      setError(`La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
       setIsLoading(false)
       return
     }
@@ -204,9 +205,9 @@ export default function RegisterPage() {
                 id="password"
                 name="password"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={PASSWORD_MIN}
                 maxLength={128}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
                 value={formData.password}
                 onChange={handleChange}
                 required
@@ -221,7 +222,7 @@ export default function RegisterPage() {
                 id="confirmPassword"
                 name="confirmPassword"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={PASSWORD_MIN}
                 maxLength={128}
                 placeholder="Confirma tu contraseña"
                 value={formData.confirmPassword}

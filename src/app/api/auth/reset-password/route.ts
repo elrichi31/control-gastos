@@ -4,8 +4,9 @@ import { z } from 'zod'
 import { clientIp, MAIL_IP_LIMIT, rateLimited } from '@/lib/auth/rate-limit'
 import { revokeUserSessions, sessionRegistryEnabled } from '@/lib/auth/session-registry'
 import { anonClient, json } from '@/lib/auth/public-mail'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/password-policy'
 
-const schema = z.object({ accessToken: z.string().min(20).max(4096), password: z.string().min(6).max(128) })
+const schema = z.object({ accessToken: z.string().min(20).max(4096), password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX) })
 
 export async function POST(request: NextRequest) {
   if (rateLimited(`reset:ip:${clientIp(request.headers)}`, MAIL_IP_LIMIT.limit * 3, MAIL_IP_LIMIT.windowMs)) {
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
   let input: unknown
   try { input = await request.json() } catch { return json({ error: 'Solicitud inválida' }, 400) }
   const parsed = schema.safeParse(input)
-  if (!parsed.success) return json({ error: 'La contraseña debe tener entre 6 y 128 caracteres.' }, 400)
+  if (!parsed.success) return json({ error: `La contraseña debe tener entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres.` }, 400)
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY

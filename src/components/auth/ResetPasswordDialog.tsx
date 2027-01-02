@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from './PasswordInput'
+import { PASSWORD_MIN } from '@/lib/auth/password-policy'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { resetPassword } from '@/services/auth'
@@ -21,7 +22,7 @@ export function ResetPasswordDialog({ open, accessToken, email, onClose, onDone 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (busy || success) return
-    if (password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+    if (password.length < PASSWORD_MIN) return setError(`La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
     if (password !== confirm) return setError('Las contraseñas no coinciden')
     setBusy(true); setError('')
     try {
@@ -49,12 +50,12 @@ export function ResetPasswordDialog({ open, accessToken, email, onClose, onDone 
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="new-password">Contraseña nueva</Label>
-              <PasswordInput id="new-password" autoComplete="new-password" minLength={6} maxLength={128} required
-                placeholder="Mínimo 6 caracteres" value={password} onChange={e => { setPassword(e.target.value); if (error) setError('') }} />
+              <PasswordInput id="new-password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required
+                placeholder={`Mínimo ${PASSWORD_MIN} caracteres`} value={password} onChange={e => { setPassword(e.target.value); if (error) setError('') }} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirmar contraseña</Label>
-              <PasswordInput id="confirm-password" autoComplete="new-password" minLength={6} maxLength={128} required
+              <PasswordInput id="confirm-password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required
                 placeholder="Repite la contraseña" value={confirm} onChange={e => { setConfirm(e.target.value); if (error) setError('') }} />
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

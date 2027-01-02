@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { clientIp, REGISTER_LIMIT, rateLimited } from '@/lib/auth/rate-limit'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/password-policy'
 
 const schema = z.object({
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254),
-  password: z.string().min(6).max(128),
+  password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
 })
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 const unavailable = () => json({ error: 'El registro no está disponible. Revisa que el registro esté habilitado en Supabase.' }, 503)
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   let input: unknown
   try { input = await request.json() } catch { return json({ error: 'Solicitud inválida' }, 400) }
   const parsed = schema.safeParse(input)
-  if (!parsed.success) return json({ error: 'Revisa nombre, apellido, correo y contraseña (mínimo 6 caracteres).' }, 400)
+  if (!parsed.success) return json({ error: `Revisa nombre, apellido, correo y contraseña (mínimo ${PASSWORD_MIN} caracteres).` }, 400)
 
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL

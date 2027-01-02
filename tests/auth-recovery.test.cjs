@@ -46,7 +46,7 @@ test('reset-password changes the password only for a valid recovery token',async
   const ok=await resetRoute(req('reset-password',{accessToken:'valid-token-valid-token-1',password:'new-password'}));assert.equal(ok.status,200)
   assert.equal(calls.update[0].id,'u1');assert.equal(calls.update[0].attrs.password,'new-password');assert.equal(calls.update[0].key,'synthetic-service')
   const bad=await resetRoute(req('reset-password',{accessToken:'invalid-token-invalid-token',password:'new-password'}));assert.equal(bad.status,400);assert.equal(calls.update.length,1)
-  assert.equal((await resetRoute(req('reset-password',{accessToken:'valid-token-valid-token-1',password:'short'}))).status,400);assert.equal(calls.update.length,1)
+  assert.equal((await resetRoute(req('reset-password',{accessToken:'valid-token-valid-token-1',password:'short'}))).status,400);assert.equal((await resetRoute(req('reset-password',{accessToken:'valid-token-valid-token-1',password:'123456789'}))).status,400);assert.equal(calls.update.length,1)
 })
 test('reset-password does not leak provider details',async()=>{
   updateError={message:'private diagnostic'};const r=await resetRoute(req('reset-password',{accessToken:'valid-token-valid-token-1',password:'new-password'}))
