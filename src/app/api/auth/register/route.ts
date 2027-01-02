@@ -6,7 +6,8 @@ import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/auth/password-policy'
 
 const schema = z.object({
   firstName: z.string().trim().min(1).max(80),
-  lastName: z.string().trim().min(1).max(80),
+  // El formulario ya no lo pide; se acepta por si llega.
+  lastName: z.string().trim().max(80).optional(),
   email: z.string().trim().email().max(254),
   password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
 })
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
   let input: unknown
   try { input = await request.json() } catch { return json({ error: 'Solicitud inválida' }, 400) }
   const parsed = schema.safeParse(input)
-  if (!parsed.success) return json({ error: `Revisa nombre, apellido, correo y contraseña (mínimo ${PASSWORD_MIN} caracteres).` }, 400)
+  if (!parsed.success) return json({ error: `Revisa nombre, correo y contraseña (mínimo ${PASSWORD_MIN} caracteres).` }, 400)
 
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -38,11 +39,12 @@ export async function POST(request: NextRequest) {
     const origin = new URL(process.env.NEXTAUTH_URL || (process.env.NODE_ENV !== 'production' ? request.nextUrl.origin : ''))
     if (!['https:', 'http:'].includes(origin.protocol) || (process.env.NODE_ENV === 'production' && origin.protocol !== 'https:')) return unavailable()
     const { firstName, lastName, email, password } = parsed.data
+    const fullName = lastName ? `${firstName} ${lastName}` : firstName
     const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
     const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
-        data: { full_name: `${firstName} ${lastName}`, first_name: firstName, last_name: lastName },
+        data: { full_name: fullName, first_name: firstName, ...(lastName ? { last_name: lastName } : {}) },
         emailRedirectTo: `${origin.origin}/auth/login`,
       },
     })
@@ -53,7 +55,7 @@ export async function POST(request: NextRequest) {
         ? 'Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.'
         : 'Cuenta creada. Ya puedes iniciar sesión.',
       needsEmailConfirmation,
-      user: { id: data.user.id, email: data.user.email, name: `${firstName} ${lastName}` },
+      user: { id: data.user.id, email: data.user.email, name: fullName },
     })
   } catch { return unavailable() }
 }

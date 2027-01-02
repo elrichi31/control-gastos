@@ -1,5 +1,6 @@
 export { Navbar } from './Navbar'
 export { Hero } from './Hero'
+export { Showcase } from './Showcase'
 export { Features } from './Features'
 export { MoreFeatures } from './MoreFeatures'
 export { Assistants } from './Assistants'

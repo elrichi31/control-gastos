@@ -9,6 +9,8 @@ export interface BudgetMonth {
   gastos_registrados: number
   tendencia: string | null
   estado: string
+  /** Monto único fijado para el mes; null si el presupuesto es la suma de las categorías. */
+  limite?: number | string | null
 }
 
 export interface MonthlyDataGrid {
@@ -53,6 +55,7 @@ export async function createBudget(data: {
   gastos_registrados: number
   tendencia: string | null
   estado: string
+  limite?: number
 }): Promise<BudgetMonth> {
   try {
     const response = await fetch('/api/presupuestos', {
@@ -74,6 +77,27 @@ export async function createBudget(data: {
     throw error
   }
 }
+
+/** Todos los presupuestos, de cualquier año. */
+export async function fetchAllBudgets(): Promise<BudgetMonth[]> {
+  const response = await fetch('/api/presupuestos', { cache: 'no-store' })
+  if (!response.ok) throw new Error('Error al obtener presupuestos')
+  return response.json()
+}
+
+async function putBudget(body: object): Promise<void> {
+  const response = await fetch('/api/presupuestos', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'No se pudo guardar el presupuesto')
+}
+
+/** Fija el monto del mes; sin `id` crea también el presupuesto. */
+export async function saveBudgetLimit(anio: number, mes: number, limite: number, id?: number): Promise<void> {
+  if (id) return putBudget({ presupuesto_mensual_id: id, limite })
+  await createBudget({ anio, mes, total: limite, limite, gastos_registrados: 0, tendencia: null, estado: getBudgetStateString(anio, mes) })
+}
+
+/** Quita el monto único: el presupuesto vuelve a ser lo planeado por categoría. */
+export const clearBudgetLimit = (id: number, planned: number) => putBudget({ presupuesto_mensual_id: id, limite: null, total: planned })
 
 /**
  * Elimina un presupuesto por año y mes

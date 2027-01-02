@@ -19,6 +19,8 @@ interface FiltrosGastosProps {
   activeFiltersCount: number
   showAdvancedFilters: boolean
   setShowAdvancedFilters: (show: boolean) => void
+  /** El origen "Del correo" solo tiene sentido si la cuenta importa correos. */
+  showOrigin?: boolean
 }
 
 export function FiltrosGastos({
@@ -29,7 +31,8 @@ export function FiltrosGastos({
   paymentMethods,
   activeFiltersCount,
   showAdvancedFilters,
-  setShowAdvancedFilters
+  setShowAdvancedFilters,
+  showOrigin = true
 }: FiltrosGastosProps) {
   const chips: { key: keyof FilterOptions; label: string; reset: string }[] = []
   if (filters.search) chips.push({key:'search', label:`Búsqueda: ${filters.search}`, reset:''})
@@ -67,8 +70,8 @@ export function FiltrosGastos({
           options={[['all', 'Todas'], ...categories.map(c => [String(c.id), c.nombre] as [string, string])]} />
         <FilterPill id="filter-paymentMethod" className={secondary} label="Pago" value={filters.paymentMethod || "all"} onChange={(v) => onFilterChange("paymentMethod", v === "all" ? "" : v)}
           options={[['all', 'Todos'], ...paymentMethods.map(m => [String(m.id), m.nombre] as [string, string])]} />
-        <FilterPill id="filter-origin" className={secondary} label="Origen" value={filters.origin || "all"} onChange={(v) => onFilterChange("origin", v === "all" ? "" : v)}
-          options={[['all', 'Todos'], ['manual', 'Manual'], ['email', 'Del correo']]} />
+        {showOrigin && <FilterPill id="filter-origin" className={secondary} label="Origen" value={filters.origin || "all"} onChange={(v) => onFilterChange("origin", v === "all" ? "" : v)}
+          options={[['all', 'Todos'], ['manual', 'Manual'], ['email', 'Del correo']]} />}
 
         <Button
           variant="outline"

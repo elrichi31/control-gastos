@@ -55,7 +55,7 @@ export function MonthOverviewSkeleton() {
 }
 
 /** Lectura principal del mes: cuánto queda, cuánto se consumió y cómo se repartió el gasto por día. */
-export function MonthOverview({ presupuestado, gastado, mes, anio, gastos }: { presupuestado: number; gastado: number; mes: number; anio: number; gastos: readonly { fecha: string; monto: number }[] }) {
+export function MonthOverview({ presupuestado, repartido, gastado, mes, anio, gastos }: { presupuestado: number; /** Con un monto único: cuánto de él ya está en categorías. */ repartido?: number; gastado: number; mes: number; anio: number; gastos: readonly { fecha: string; monto: number }[] }) {
   const { days, current, elapsed, left } = monthProgress(mes, anio)
   const remaining = presupuestado - gastado
   const state = getBudgetIndicator(presupuestado, gastado)
@@ -77,7 +77,7 @@ export function MonthOverview({ presupuestado, gastado, mes, anio, gastos }: { p
           </div>
           <p className={`mt-3 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${noBudget ? "text-foreground" : TEXT[state.bar]}`}>{formatMoney(noBudget ? 0 : Math.abs(remaining))}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {noBudget ? "Todavía no asignaste montos presupuestados a las categorías de este mes."
+            {noBudget ? "Fija cuánto quieres gastar este mes o planéalo por categoría."
               : remaining < 0 ? "Ya superaste el presupuesto de este mes."
               : left > 0 ? <>Puedes gastar unos <span className="font-semibold text-foreground tabular-nums">{formatMoney(remaining / left)} por día</span> hasta fin de mes.</>
               : "Este mes ya cerró."}
@@ -91,6 +91,13 @@ export function MonthOverview({ presupuestado, gastado, mes, anio, gastos }: { p
         <Stat icon={Receipt} label="Gastado" value={formatMoney(gastado)} />
         <Stat icon={CalendarDays} label="Promedio diario" value={formatMoney(average)} />
       </div>
+      {repartido !== undefined && repartido > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Repartiste <span className="font-semibold tabular-nums text-foreground">{formatMoney(repartido)}</span> en categorías. {repartido > presupuestado
+            ? <span className="text-chart-5">Son {formatMoney(repartido - presupuestado)} más que tu presupuesto.</span>
+            : repartido < presupuestado ? <>Quedan {formatMoney(presupuestado - repartido)} sin repartir.</> : "Ya está todo repartido."}
+        </p>
+      )}
 
       <div>
         <p className="mb-2 text-xs text-muted-foreground">Gasto por día</p>

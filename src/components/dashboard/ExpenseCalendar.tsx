@@ -38,6 +38,7 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
     return { dias, maximo: Math.max(...dias.map(d => d.total), 0) }
   }, [expenses, currentMonth, currentMonthEnd])
 
+  const diasConGasto = dias.filter(d => d.count > 0).length
   const weekDays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 
   /**
@@ -59,7 +60,7 @@ export function ExpenseCalendar({ currentDate, expenses }: ExpenseCalendarProps)
           {format(currentDate, "MMMM yyyy", { locale: es }).replace(/^./, c => c.toUpperCase())}
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          {dias.filter(d => d.count > 0).length} días con gasto este mes. Toca uno para ver el detalle.
+          {diasConGasto === 1 ? "1 día" : `${diasConGasto} días`} con gasto este mes. Toca uno para ver el detalle.
         </p>
       </CardHeader>
       <CardContent>

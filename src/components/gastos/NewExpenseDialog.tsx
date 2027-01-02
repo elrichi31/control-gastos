@@ -29,16 +29,16 @@ export function NewExpenseDialog({ initialKind, repeat, onClose, restoreFocus }:
       onEscapeKeyDown={event => { if (busy) event.preventDefault() }}
       onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
     >
-      <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-5 pb-3 pt-4 pr-14 text-left sm:px-7 sm:pt-5">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground text-background"><ReceiptText className="size-5" /></span>
+      <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-5 pb-3 pt-4 pr-14 text-left max-sm:min-h-14 max-sm:py-2 sm:px-7 sm:pt-5">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground text-background max-sm:hidden"><ReceiptText className="size-5" /></span>
         <div className="min-w-0 space-y-1">
           <DialogTitle>{tab === "normal" ? "Nuevo gasto" : "Nuevo gasto recurrente"}</DialogTitle>
           <DialogDescription className="hidden sm:block">{tab === "normal" ? "Anótalo y guárdalo en un paso." : "Un gasto que se repite cada período."}</DialogDescription>
         </div>
       </DialogHeader>
       <Tabs value={tab} onValueChange={value => { if (!busy) setTab(value as ExpenseKind) }} className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 px-5 pb-3 sm:px-7">
-          <TabsList aria-label="Tipo de gasto" className="h-auto w-full gap-1 p-1 sm:h-auto">
+        <div className="shrink-0 px-5 pb-2.5 sm:px-7 sm:pb-3">
+          <TabsList aria-label="Tipo de gasto" className="h-auto w-full gap-1 p-0.5 sm:h-auto sm:p-1">
             <TabsTrigger disabled={busy} value="normal" className="min-h-10 flex-1 gap-2 px-3"><Receipt aria-hidden="true" className="size-4" />Una vez</TabsTrigger>
             <TabsTrigger disabled={busy} value="recurrente" className="min-h-10 flex-1 gap-2 px-3"><Repeat2 aria-hidden="true" className="size-4" />Recurrente</TabsTrigger>
           </TabsList>

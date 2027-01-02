@@ -24,10 +24,14 @@ import { useExpenseForecastQuery } from "@/hooks/useExpenseForecastQuery"
 import { useMonthPlanQuery } from "@/hooks/useMonthPlanQuery"
 import { CategoryRanking } from "@/components/stats/category-ranking"
 import { EmailPendingBanner } from "@/components/dashboard/EmailPendingBanner"
+import { FirstSteps, isNewAccount, useFirstStepsHidden } from "@/components/dashboard/FirstSteps"
+import { BudgetLimitDialog } from "@/components/presupuesto/BudgetLimitDialog"
 
 export default function DashboardPage() {
     const { gastos, loading, error: expensesError } = useGastosFiltrados()
     const [currentDate, setCurrentDate] = useState(() => new Date())
+    const [budgetOpen, setBudgetOpen] = useState(false)
+    const [stepsHidden, hideSteps] = useFirstStepsHidden()
     // A tab left open across midnight must roll over to the new day/month.
     useEffect(() => {
         const tick = () => setCurrentDate(prev => {
@@ -153,7 +157,8 @@ export default function DashboardPage() {
 
     const monthPlan = useMemo(() => buildMonthPlan({
         today,
-        budget: budgetTotal,
+        // Un mes creado sin monto es un mes sin presupuesto, no un límite de $0.
+        budget: budgetTotal || undefined,
         expenses: gastos.map(g => ({ ...g, gasto_recurrente_id: recurringLinks[g.id] })),
         rules,
         categories: categoryProgress,
@@ -178,18 +183,30 @@ export default function DashboardPage() {
         </PageShell>
     )
 
+    const stepsDone = { expense: gastos.length > 0, budget: Boolean(budgetTotal), recurring: rules.length > 0 }
+    const showSteps = !planLoading && !planError && !stepsHidden && isNewAccount(gastos.length, stepsDone)
+    // Sin ningún gasto todo saldría en cero: se deja solo la guía y lo que ya tenga datos.
+    const onlySteps = gastos.length === 0 && !stepsHidden && !planError
+    const openBudget = () => setBudgetOpen(true)
+
     return (
         <PageShell>
             <PageTitle customTitle={`Dashboard - ${format(currentDate, "MMMM yyyy", { locale: es })} - BethaSpend`} />
             
             <DashboardHeader currentDate={currentDate} />
 
+            {budgetOpen && <BudgetLimitDialog anio={currentDate.getFullYear()} mes={currentDate.getMonth() + 1} onClose={() => setBudgetOpen(false)} />}
+
             <div className="space-y-4">
+                {showSteps && <FirstSteps done={stepsDone} onBudget={openBudget} onHide={hideSteps} />}
+
                 {/* Lo primero: cuánto se puede gastar todavía */}
-                <MonthPlanningSummary plan={monthPlan} loading={planLoading} error={planError}
-                    onRetry={() => void planQuery.refetch()} />
+                {(planLoading || stepsDone.budget || !showSteps) && <MonthPlanningSummary plan={monthPlan} loading={planLoading} error={planError}
+                    onRetry={() => void planQuery.refetch()} onCreateBudget={openBudget} />}
 
                 <EmailPendingBanner />
+
+                {!onlySteps && <>
 
                 {/* Misma fila de KPIs que en Estadísticas, para que ambas pantallas se lean igual */}
                 <StatTileRow>
@@ -238,6 +255,7 @@ export default function DashboardPage() {
                 <MonthPlanning plan={monthPlan} loading={planLoading} error={planError} />
 
                 <BudgetCategoryProgress categories={categoryProgress} />
+                </>}
             </div>
         </PageShell>
     )

@@ -17,10 +17,8 @@ import { registerUser, resendConfirmation } from '@/services/auth'
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
     firstName: '',
-    lastName: '',
     email: '',
-    password: '',
-    confirmPassword: ''
+    password: ''
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -58,12 +56,6 @@ export default function RegisterPage() {
     setIsLoading(true)
     setError('')
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Las contraseñas no coinciden')
-      setIsLoading(false)
-      return
-    }
-
     if (formData.password.length < PASSWORD_MIN) {
       setError(`La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
       setIsLoading(false)
@@ -73,7 +65,6 @@ export default function RegisterPage() {
     try {
       const data = await registerUser({
         firstName: formData.firstName,
-        lastName: formData.lastName,
         email: formData.email,
         password: formData.password,
       })
@@ -145,40 +136,26 @@ export default function RegisterPage() {
               Crear cuenta
             </h1>
             <p className="text-muted-foreground">
-              Ingresa tus datos para comenzar a gestionar tus finanzas
+              Gratis. Solo tu nombre, tu correo y una contraseña.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-foreground">
-                  Nombre
-                </Label>
-                <Input
-                  id="firstName"
-                  name="firstName"
-                  type="text"
-                  placeholder="Tu nombre"
-                  value={formData.firstName}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-foreground">
-                  Apellido
-                </Label>
-                <Input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  placeholder="Tu apellido"
-                  value={formData.lastName}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="firstName" className="text-foreground">
+                Nombre
+              </Label>
+              <Input
+                id="firstName"
+                name="firstName"
+                autoComplete="given-name"
+                type="text"
+                maxLength={80}
+                placeholder="Cómo te llamamos"
+                value={formData.firstName}
+                onChange={handleChange}
+                required
+              />
             </div>
 
             <div className="space-y-2">
@@ -209,23 +186,6 @@ export default function RegisterPage() {
                 maxLength={128}
                 placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
                 value={formData.password}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-foreground">
-                Confirmar contraseña
-              </Label>
-              <PasswordInput
-                id="confirmPassword"
-                name="confirmPassword"
-                autoComplete="new-password"
-                minLength={PASSWORD_MIN}
-                maxLength={128}
-                placeholder="Confirma tu contraseña"
-                value={formData.confirmPassword}
                 onChange={handleChange}
                 required
               />

@@ -8,7 +8,7 @@ import { BudgetSummary } from '@/components/presupuesto/BudgetSummary'
 import { formatDateWithLocale, formatMoney } from '@/lib/utils'
 import type { MonthPlan, PlanAlert } from '@/lib/month-planning'
 
-type PlanningProps = { plan: MonthPlan; loading: boolean; error: string | null; onRetry?: () => void }
+type PlanningProps = { plan: MonthPlan; loading: boolean; error: string | null; onRetry?: () => void; onCreateBudget?: () => void }
 const linkStyle = 'text-xs text-muted-foreground hover:text-foreground transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
 /** Mismo reparto que BudgetSummary: disponible, barra y los tres montos. */
@@ -24,7 +24,7 @@ export function MonthSummarySkeleton() {
   )
 }
 
-export function MonthPlanningSummary({ plan, loading, error, onRetry }: PlanningProps) {
+export function MonthPlanningSummary({ plan, loading, error, onRetry, onCreateBudget }: PlanningProps) {
   if (loading) return <SkeletonStatus label="Cargando presupuesto y compromisos…"><MonthSummarySkeleton /></SkeletonStatus>
   if (error) return (
     <Card>
@@ -38,8 +38,8 @@ export function MonthPlanningSummary({ plan, loading, error, onRetry }: Planning
   )
   if (plan.available === null) return (
     <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-      <div><p className="text-sm font-medium">Tu presupuesto del mes</p><p className="mt-1 text-xs text-muted-foreground">Define un límite para conocer tu disponible.</p></div>
-      <Button asChild variant="outline" size="sm"><Link href="/presupuesto">Crear presupuesto</Link></Button>
+      <div><p className="text-sm font-medium">Tu presupuesto del mes</p><p className="mt-1 text-xs text-muted-foreground">Di cuánto quieres gastar y verás cuánto te queda por día.</p></div>
+      {onCreateBudget ? <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={onCreateBudget}>Fijar presupuesto</Button> : <Button asChild variant="outline" size="sm"><Link href="/presupuesto">Crear presupuesto</Link></Button>}
     </CardContent></Card>
   )
   return <BudgetSummary presupuestado={plan.spent + plan.remaining!} gastado={plan.spent}

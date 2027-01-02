@@ -20,3 +20,5 @@ test('provider signup error is handled without leaking its internal details',asy
 test('unexpected immediate provider session never becomes app login or false email-confirmation success',async()=>{instantSession={access_token:'synthetic-token'};const r=await POST(request());assert.equal(r.status,503);assert.doesNotMatch(JSON.stringify(await r.json()),/synthetic-token/)})
 
 test('signup is rate limited per client address',async()=>{const results=[];for(let i=0;i<7;i++)results.push((await POST(request(body,'203.0.113.9'))).status);assert.deepEqual(results.slice(0,5),[200,200,200,200,200]);assert.deepEqual(results.slice(5),[429,429]);assert.equal(calls.length,5)})
+
+test('signup needs only one name and never stores an empty surname',async()=>{const {lastName,...short}=body;const r=await POST(request(short));assert.equal(r.status,200);assert.equal((await r.json()).user.name,'Ada');assert.equal(calls[0].options.data.full_name,'Ada');assert.equal('last_name' in calls[0].options.data,false)})

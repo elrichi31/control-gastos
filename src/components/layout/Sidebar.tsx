@@ -7,6 +7,7 @@ import { Home, Calculator, BarChart3, ChevronDown, Receipt, Repeat, Plug, Mail, 
 import { BethaLogo } from "@/components/brand/BethaLogo"
 import { BethaMark } from "@/components/brand/BethaMark"
 import { AccountMenu } from "@/components/layout/AccountMenu"
+import { useEmailImportEnabled } from "@/hooks/useEmailImportEnabled"
 import { cn } from "@/lib/utils"
 import dynamic from "next/dynamic"
 const MobileDrawer = dynamic(() => import("./MobileDrawer").then(m => m.MobileDrawer), { ssr: false })
@@ -50,6 +51,12 @@ export const navSections: { title: string; items: (NavPage | NavGroup)[] }[] = [
 	},
 ]
 
+/** La importación de correo solo existe para la cuenta que la tiene configurada. */
+export function visibleSections(emailEnabled: boolean) {
+	if (emailEnabled) return navSections
+	return navSections.map(section => ({ ...section, items: section.items.map(item => "pages" in item ? { ...item, pages: item.pages.filter(page => page.href !== "/gastos-correo") } : item) }))
+}
+
 export const pagesOf = (item: NavPage | NavGroup): NavPage[] => "pages" in item ? item.pages : [item]
 
 export function isOnPath(pathname: string | null, href: string) {
@@ -76,6 +83,7 @@ const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible
 
 export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onSearch }: SidebarProps) {
 	const pathname = usePathname()
+	const sections = visibleSections(useEmailImportEnabled())
 	const [view, setView] = useState<string | null>(null)
 	const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 	// En móvil el drawer siempre va expandido.
@@ -135,7 +143,7 @@ export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onSearch }: Si
 			</div>
 
 			<nav aria-label="Navegación principal" className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">
-				{navSections.map((section, i) => (
+				{sections.map((section, i) => (
 					<div key={section.title} className={cn("space-y-0.5", collapsed && i > 0 && "mt-2 border-t border-sidebar-border pt-2")}>
 						{!collapsed && <p className="px-2.5 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-sidebar-muted">{section.title}</p>}
 						{section.items.map(item => {

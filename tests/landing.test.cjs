@@ -30,6 +30,15 @@ test('landing demonstrates expenses in layered product scenes instead of icon-on
   assert.match(html, /data-scene="categories"/)
   assert.match(html, /datos ilustrativos/)
 })
+test('landing shows real app captures in both themes, all of them present and labelled as sample data', () => {
+  const html = render('Showcase') + render('Features')
+  const sources = [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1])
+  assert.equal(sources.length, 12)
+  for (const src of sources) assert.ok(fs.existsSync(path.join(__dirname, '../public', src)), src)
+  assert.equal(sources.filter(src => src.endsWith('-dark.webp')).length, 6)
+  assert.equal((html.match(/loading="lazy"/g) || []).length, 12)
+  assert.match(render('Showcase'), /datos de ejemplo/)
+})
 test('hero is scroll-driven, illustrative and labelled as sample data', () => {
   const html = render('Hero')
   assert.match(html, /class="heroTrack"/)

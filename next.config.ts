@@ -37,4 +37,9 @@ const nextConfig: NextConfig = {
 // Serwist adds one), so the worker is wired only outside `next dev`.
 export default process.env.NODE_ENV === "development"
   ? nextConfig
-  : withSerwistInit({ swSrc: "src/app/sw.ts", swDest: "public/sw.js" })(nextConfig);
+  : withSerwistInit({
+      swSrc: "src/app/sw.ts",
+      swDest: "public/sw.js",
+      // Las capturas de la portada no se usan dentro de la app instalada.
+      globPublicPatterns: ["!(landing)", "!(landing)/**/*"],
+    })(nextConfig);

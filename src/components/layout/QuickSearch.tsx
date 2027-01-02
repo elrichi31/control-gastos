@@ -5,8 +5,9 @@ import { usePathname, useRouter } from "next/navigation"
 import { Plus, Repeat, Search, type LucideIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { navSections, pagesOf } from "@/components/layout/Sidebar"
+import { pagesOf, visibleSections } from "@/components/layout/Sidebar"
 import { useExpenseDialog } from "@/components/gastos/ExpenseDialogProvider"
+import { useEmailImportEnabled } from "@/hooks/useEmailImportEnabled"
 import { useGastosFiltrados } from "@/hooks/useGastosFiltrados"
 import { EXPENSE_FILTERS_EVENT, expensesHref } from "@/lib/expense-filter-state"
 import { searchExpenses, searchText } from "@/lib/expense-search"
@@ -24,6 +25,7 @@ export function QuickSearch({ onClose, onEdit }: { onClose: () => void; onEdit: 
   const router = useRouter()
   const pathname = usePathname()
   const { openExpense } = useExpenseDialog()
+  const emailEnabled = useEmailImportEnabled()
   const { gastos, loading, error } = useGastosFiltrados()
 
   const goToExpenses = (href: string) => {
@@ -40,7 +42,7 @@ export function QuickSearch({ onClose, onEdit }: { onClose: () => void; onEdit: 
     { id: "new", label: "Nuevo gasto", icon: Plus, run: () => openExpense("normal") },
     { id: "new-recurring", label: "Nuevo gasto recurrente", icon: Repeat, run: () => openExpense("recurrente") },
   ].filter(option => matches(option.label))
-  const pages: Option[] = navSections.flatMap(section => section.items)
+  const pages: Option[] = visibleSections(emailEnabled).flatMap(section => section.items)
     // Las vistas de una misma página llevan su nombre delante: "Estadísticas · Análisis".
     .flatMap(item => pagesOf(item).map(page => "pages" in item && item.href ? { ...page, name: `${item.name} · ${page.name}` } : page)).filter(item => matches(item.name))
     .map(item => ({ id: item.href, label: item.name, icon: item.icon, run: () => router.push(item.href) }))
