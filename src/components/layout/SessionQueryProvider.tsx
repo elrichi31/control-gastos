@@ -15,6 +15,7 @@ function SessionQueryClient({ children }: { children: React.ReactNode }) {
 /** A new identity mounts a fresh cache before its children can read any data. */
 export function SessionQueryProvider({ children }: { children: React.ReactNode }) {
   const { data, status } = useSession()
-  const identity = status === 'authenticated' ? data?.user?.id ?? data?.user?.email : status
+  // Al refrescar la sesión (p. ej. cambiar el nombre) el estado pasa por 'loading' con la misma persona: la caché se conserva.
+  const identity = data?.user?.id ?? data?.user?.email ?? status
   return <SessionQueryClient key={identity}>{children}</SessionQueryClient>
 }

@@ -37,7 +37,7 @@ export async function revokeAllSessions(): Promise<void> {
   if (!response.ok || !data || typeof data !== 'object' || (data as Record<string, unknown>).success !== true) throw new Error('Revocation failed')
 }
 
-async function postAuth(path: string, body: unknown, fallback: string): Promise<{ message?: string }> {
+async function postAuth(path: string, body: unknown, fallback: string): Promise<{ message?: string; name?: unknown; signedOut?: unknown }> {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.error || fallback)
@@ -52,4 +52,16 @@ export async function deleteAccount(password: string): Promise<void> {
   const response = await fetch('/api/auth/delete-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la cuenta')
+}
+
+export async function updateProfileName(name: string): Promise<string> {
+  const data = await postAuth('/api/auth/profile', { name }, 'No se pudo guardar tu nombre')
+  if (typeof data.name !== 'string') throw new Error('No se pudo guardar tu nombre')
+  return data.name
+}
+
+/** `signedOut`: el servidor cerró todas las sesiones, también la de este dispositivo. */
+export async function changePassword(currentPassword: string, password: string): Promise<{ signedOut: boolean }> {
+  const data = await postAuth('/api/auth/change-password', { currentPassword, password }, 'No se pudo cambiar la contraseña')
+  return { signedOut: data.signedOut === true }
 }

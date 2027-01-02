@@ -96,12 +96,14 @@ export const authOptions: NextAuthOptions = {
       user.id = id
       return true
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id
         token.sessionStartedAt = Math.floor(Date.now() / 1000)
         token.sessionId = await registerAuthSession(user.id, token.sessionStartedAt as number)
       }
+      // "Mi cuenta" cambió el nombre: solo se acepta el nombre visible, nunca la identidad.
+      if (trigger === "update" && typeof session?.name === "string" && session.name.trim()) token.name = session.name.trim().slice(0, 80)
       if (typeof token.id !== "string" || !await authSessionActive(token.id, token.sessionId, token.sessionStartedAt)) return {}
       return token
     },

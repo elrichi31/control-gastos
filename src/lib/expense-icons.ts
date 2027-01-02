@@ -32,6 +32,11 @@ const TONES = ["text-chart-1", "text-chart-2", "text-chart-3", "text-chart-4", "
 
 const TILES: Record<string, string> = { "text-chart-1": "bg-chart-1/10", "text-chart-2": "bg-chart-2/10", "text-chart-3": "bg-chart-3/10", "text-chart-4": "bg-chart-4/10", "text-chart-5": "bg-chart-5/10" }
 
+const BADGES: Record<string, string> = { "text-chart-1": "bg-chart-1/15 border-chart-1/25", "text-chart-2": "bg-chart-2/15 border-chart-2/25", "text-chart-3": "bg-chart-3/15 border-chart-3/25", "text-chart-4": "bg-chart-4/15 border-chart-4/25", "text-chart-5": "bg-chart-5/15 border-chart-5/25" }
+
+/** Fondo y borde de la pastilla, del mismo color que el ícono. */
+export const categoryBadge = (name?: string | null) => BADGES[categoryTone(name)] ?? "bg-muted border-border"
+
 /** Fondo suave del recuadro que enmarca el ícono de una categoría. */
 export const categoryTile = (name?: string | null) => TILES[categoryTone(name)] ?? "bg-muted"
 

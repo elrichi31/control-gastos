@@ -1,10 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { BottomSheet } from "@/components/ui/bottom-sheet"
 
 interface FilterOptions {
   filterType: "year-month" | "year" | "month" | "custom" | "all"
@@ -59,6 +60,8 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
     dateTo: "",
   })
 
+  const [sheetOpen, setSheetOpen] = useState(false)
+
   // Effect to notify parent when filters change
   useEffect(() => {
     onFiltersChange(filters)
@@ -82,8 +85,21 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
   const isFirst = Number(filters.year) <= FIRST_YEAR && monthIndex === 0
   const isLatest = Number(filters.year) > thisYear || (filters.year === currentYear && monthIndex >= months.findIndex(month => month.value === currentMonth))
 
-  return (
-    <div role="group" aria-label="Período" className="flex flex-wrap items-center gap-2">
+  const stepYear = (offset: -1 | 1) => handleFilterChange("year", String(Number(filters.year) + offset))
+  const monthLabel = months[monthIndex]?.label
+  const shortDate = (date: string) => date ? `${Number(date.slice(8))} ${months[Number(date.slice(5, 7)) - 1]?.label.slice(0, 3).toLowerCase()} ${date.slice(0, 4)}` : "…"
+  const periodLabel = { "year-month": `${monthLabel} ${filters.year}`, year: `Año ${filters.year}`, month: `Todos los ${monthLabel?.toLowerCase()}s`, all: "Todo el historial",
+    custom: filters.dateFrom || filters.dateTo ? `${shortDate(filters.dateFrom)} – ${shortDate(filters.dateTo)}` : "Elige las fechas" }[filters.filterType]
+  const byMonth = filters.filterType === "year-month"
+  const canStep = byMonth || filters.filterType === "year"
+  const arrow = (offset: -1 | 1) => {
+    const Icon = offset < 0 ? ChevronLeft : ChevronRight
+    const disabled = offset < 0 ? (byMonth ? isFirst : Number(filters.year) <= FIRST_YEAR) : (byMonth ? isLatest : Number(filters.year) >= thisYear)
+    return <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`${byMonth ? "Mes" : "Año"} ${offset < 0 ? "anterior" : "siguiente"}`} disabled={disabled} onClick={() => byMonth ? step(offset) : stepYear(offset)}><Icon aria-hidden="true" /></Button>
+  }
+
+  const fields = (
+    <>
           <Select
             value={filters.filterType}
             onValueChange={handleFilterTypeChange}
@@ -156,10 +172,31 @@ export function StatsFilterWidget({ onFiltersChange }: StatsFilterWidgetProps) {
               />
             </div>
           )}
-          {filters.filterType === "year-month" && <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
+    </>
+  )
+
+  return (
+    <>
+      {/* Teléfono: el período en una línea; tocarlo abre las demás opciones. */}
+      <div role="group" aria-label="Período" className="flex items-center rounded-lg border border-input bg-card shadow-xs sm:hidden">
+        {canStep && arrow(-1)}
+        <button type="button" aria-haspopup="dialog" onClick={() => setSheetOpen(true)} className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <span className="sr-only">Cambiar período: </span><span className="truncate" aria-live="polite">{periodLabel}</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+        {canStep && arrow(1)}
+      </div>
+      <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen} title="Período" description="Elige qué fechas analizar."
+        footer={<Button type="button" className="flex-1" onClick={() => setSheetOpen(false)}>Ver {periodLabel === "Elige las fechas" ? "estadísticas" : periodLabel.charAt(0).toLowerCase() + periodLabel.slice(1)}</Button>}>
+        <div className="flex flex-wrap items-center gap-3">{fields}</div>
+      </BottomSheet>
+
+      <div role="group" aria-label="Período" className="hidden flex-wrap items-center gap-2 sm:flex">
+          {fields}
+          {byMonth && <div className="flex gap-2">
             <Button type="button" variant="outline" size="icon" aria-label="Mes anterior" disabled={isFirst} onClick={() => step(-1)}><ChevronLeft aria-hidden="true" /></Button>
             <Button type="button" variant="outline" size="icon" aria-label="Mes siguiente" disabled={isLatest} onClick={() => step(1)}><ChevronRight aria-hidden="true" /></Button>
           </div>}
-    </div>
+      </div>
+    </>
   )
 }
