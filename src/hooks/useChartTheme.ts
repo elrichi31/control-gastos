@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
+import { categoryTone } from "@/lib/expense-icons"
 
 /**
  * Recharts necesita colores reales, no clases de Tailwind. Este hook resuelve
@@ -68,11 +69,7 @@ export function useChartTheme(): ChartTheme {
   return theme
 }
 
-/** Color estable por categoría: el mismo nombre siempre recibe el mismo color. */
+/** El mismo color que el ícono y la pastilla de la categoría en el resto de la app. */
 export function colorParaCategoria(nombre: string, serie: string[]): string {
-  let hash = 0
-  for (let i = 0; i < nombre.length; i++) {
-    hash = (hash * 31 + nombre.charCodeAt(i)) >>> 0
-  }
-  return serie[hash % serie.length]
+  return serie[Number(categoryTone(nombre).split("-").pop()) - 1] ?? serie[0]
 }

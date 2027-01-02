@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Areas con datos de usuario: nunca deben aparecer en buscadores ni en respuestas de IA.
-        source: "/:path(dashboard|detalle-gastos|estadisticas|presupuesto|gastos-recurrentes|gastos-correo|conexiones|categorias|form)/:rest*",
+        source: "/:path(dashboard|detalle-gastos|estadisticas|presupuesto|gastos-recurrentes|gastos-correo|conexiones|categorias|cuenta|form)/:rest*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {

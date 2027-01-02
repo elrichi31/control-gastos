@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Home, Calculator, BarChart3, ChevronDown, Receipt, Repeat, Plug, Mail, Search, Tags, TrendingUp, X, type LucideIcon } from "lucide-react"
+import { Home, Calculator, BarChart3, ChevronDown, Receipt, Repeat, CircleUser, Plug, Mail, Search, Tags, TrendingUp, X, type LucideIcon } from "lucide-react"
 import { BethaLogo } from "@/components/brand/BethaLogo"
 import { BethaMark } from "@/components/brand/BethaMark"
 import { AccountMenu } from "@/components/layout/AccountMenu"
@@ -47,7 +47,7 @@ export const navSections: { title: string; items: (NavPage | NavGroup)[] }[] = [
 	},
 	{
 		title: "Cuenta",
-		items: [{ name: "Conexiones MCP", href: "/conexiones", icon: Plug }],
+		items: [{ name: "Mi cuenta", href: "/cuenta", icon: CircleUser }, { name: "Conexiones MCP", href: "/conexiones", icon: Plug }],
 	},
 ]
 
@@ -171,7 +171,7 @@ export function Sidebar({ isOpen, onClose, isMobile, isCollapsed, onSearch }: Si
 			</nav>
 
 			<div className="border-t border-sidebar-border p-2.5">
-				<AccountMenu collapsed={collapsed} />
+				<AccountMenu collapsed={collapsed} onNavigate={isMobile ? onClose : undefined} />
 			</div>
 		</>
 	)

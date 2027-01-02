@@ -33,3 +33,5 @@ export const MAIL_IP_LIMIT = { limit: 8, windowMs: 60 * 60_000 }
 export const MAIL_EMAIL_LIMIT = { limit: 3, windowMs: 60 * 60_000 }
 // Eliminar cuenta exige la contraseña: se limitan los intentos por usuario para que una sesión robada no pueda adivinarla.
 export const DELETE_ACCOUNT_LIMIT = { limit: 5, windowMs: 15 * 60_000 }
+export const CHANGE_PASSWORD_LIMIT = { limit: 5, windowMs: 15 * 60_000 }
+export const PROFILE_LIMIT = { limit: 20, windowMs: 15 * 60_000 }

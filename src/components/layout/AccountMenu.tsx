@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { useSession, signOut } from "next-auth/react"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, LogOut, Moon, Sun } from "lucide-react"
+import Link from "next/link"
+import { ChevronsUpDown, CircleUser, LogOut, Moon, Sun } from "lucide-react"
 import { flushPendingDeletes } from "@/lib/pending-deletes"
 import { clearPrivateCaches } from "@/lib/pwa/cache-policy"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,7 +19,7 @@ function initials(name?: string | null) {
 const option = "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-9"
 
 /** Perfil al pie del menú: abre el estado de las automatizaciones, el tema y cerrar sesión. */
-export function AccountMenu({ collapsed }: { collapsed: boolean }) {
+export function AccountMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
 	const { data: session } = useSession()
 	const { resolvedTheme, setTheme } = useTheme()
 	const [open, setOpen] = useState(false)
@@ -61,6 +62,7 @@ export function AccountMenu({ collapsed }: { collapsed: boolean }) {
 			{open && (
 				<div id="menu-cuenta" role="group" aria-label="Tu cuenta" className={cn("absolute bottom-full left-0 z-10 mb-2 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg", collapsed ? "w-64" : "w-full min-w-64")}>
 					<div className="pt-1.5"><CronStatus /></div>
+					<Link href="/cuenta" onClick={() => { setOpen(false); onNavigate?.() }} className={cn(option, "hover:bg-accent")}><CircleUser aria-hidden="true" className="size-4" />Mi cuenta</Link>
 					<button type="button" onClick={() => setTheme(isDark ? "light" : "dark")} className={cn(option, "hover:bg-accent")}>
 						{isDark ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}{isDark ? "Modo claro" : "Modo oscuro"}
 					</button>

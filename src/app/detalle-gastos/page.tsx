@@ -113,6 +113,7 @@ export default function DetalleGastosPage() {
           showAdvancedFilters={showAdvancedFilters}
           setShowAdvancedFilters={setShowAdvancedFilters}
           showOrigin={emailEnabled || Boolean(filters.origin)}
+          resultCount={filteredGastos.length}
         />
 
         {/* Lista de gastos */}

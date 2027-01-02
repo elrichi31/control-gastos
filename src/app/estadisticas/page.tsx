@@ -30,7 +30,13 @@ export default function EstadisticasPage() {
   return <Suspense fallback={<PageSkeleton />}><Estadisticas /></Suspense>
 }
 
+/** En el teléfono el análisis se reparte en secciones; en escritorio se ve todo junto. */
+const SECTIONS = [["resumen", "Resumen"], ["categorias", "Categorías"], ["compras", "Compras"], ["habitos", "Hábitos"]] as const
+type Section = (typeof SECTIONS)[number][0]
+
 function Estadisticas() {
+  const [section, setSection] = useState<Section>("resumen")
+  const only = (target: Section) => section === target ? "min-w-0" : "min-w-0 max-lg:hidden"
   // La pestaña vive en la URL para que el menú lateral pueda abrirla y marcarla.
   const activeTab = useSearchParams().get('vista') === 'proyecciones' ? 'projections' : 'analysis'
   const setActiveTab = (tab: string) => window.history.replaceState(null, '', tab === 'projections' ? '/estadisticas?vista=proyecciones' : '/estadisticas')
@@ -97,6 +103,7 @@ function Estadisticas() {
       <PageTitle customTitle={activeTab === 'projections' ? 'Proyecciones - BethaSpend' : `Estadísticas ${descripcionPeriodo()} - BethaSpend`} />
 
       <PageHeader
+        compact
         title="Estadísticas"
         description={activeTab === 'projections' ? 'Estima el cierre del mes y revisa cuánto se equivocó el método antes.' : <>Análisis de tus gastos en <span className="text-foreground font-medium">{descripcionPeriodo()}</span>
           {a.kpis.hayComparacion && etiquetaPrevio ? `, comparado con ${etiquetaPrevio}.` : "."}</>}
@@ -104,11 +111,11 @@ function Estadisticas() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <TabsList aria-label="Vista de estadísticas" className="h-auto self-start p-1 sm:h-auto">
+        <TabsList aria-label="Vista de estadísticas" className="h-auto w-full p-1 max-sm:[&>button]:flex-1 sm:h-auto sm:w-auto sm:self-start">
           <TabsTrigger value="analysis" className="min-h-10 px-4 lg:min-h-8">Análisis</TabsTrigger>
           <TabsTrigger value="projections" className="min-h-10 px-4 lg:min-h-8">Proyecciones</TabsTrigger>
         </TabsList>
-        {loading && activeTab === "analysis" && <Skeleton className="h-[9.25rem] w-full rounded-lg sm:h-10 sm:w-96" />}
+        {loading && activeTab === "analysis" && <Skeleton className="h-[2.875rem] w-full rounded-lg sm:h-10 sm:w-96" />}
         {!loading && gastos.length > 0 && <div className={activeTab === "analysis" ? "" : "hidden"}><StatsFilterWidget onFiltersChange={setCurrentFilters} /></div>}
         </div>
         <TabsContent value="analysis" className="mt-0">
@@ -128,6 +135,12 @@ function Estadisticas() {
 
       {!loading && !error && (
         <div className="space-y-4">
+          <div role="group" aria-label="Sección del análisis" className="grid grid-cols-4 gap-1 lg:hidden">
+            {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}
+              className={`min-h-10 rounded-lg border px-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${section === id ? "border-primary/40 bg-primary/10 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</button>)}
+          </div>
+
+          <div className={`space-y-4 ${only("resumen")}`}>
           {/* Fila de KPIs, cada uno con su variación contra el período anterior */}
           <StatTileRow>
             <StatTile etiqueta="Gasto total" valor={formatMoney(a.kpis.total)} delta={a.kpis.totalDelta} />
@@ -155,25 +168,26 @@ function Estadisticas() {
             etiquetaPrevio={etiquetaPrevio}
             esDiario={!!a.rango && differenceInCalendarDays(a.rango.hasta, a.rango.desde) < 62}
           />
+          </div>
 
           {/* Dos columnas independientes: cada tarjeta mide lo suyo y no deja huecos junto a la vecina */}
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-4">
-              <CategoryRanking categorias={a.porCategoria} concentracion={a.concentracion} hrefFor={hrefCategoria} />
-              <CategoryChanges analytics={a} />
-              <WeekdayChart dias={a.porDiaSemana} />
-              <FixedVsVariable composicion={a.composicion} />
+          <div className={`grid grid-cols-1 items-start gap-4 lg:grid-cols-2 ${section === "resumen" ? "max-lg:hidden" : ""}`}>
+            <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
+              <div className={only("categorias")}><CategoryRanking categorias={a.porCategoria} concentracion={a.concentracion} hrefFor={hrefCategoria} /></div>
+              <div className={only("categorias")}><CategoryChanges analytics={a} /></div>
+              <div className={only("habitos")}><WeekdayChart dias={a.porDiaSemana} /></div>
+              <div className={only("compras")}><FixedVsVariable composicion={a.composicion} /></div>
             </div>
-            <div className="flex min-w-0 flex-col gap-4">
-              <TopExpenses gastos={a.topGastos} expenses={filteredGastos} />
-              <WeeklySpending analytics={a} />
-              <PaymentMethodChart metodos={a.porMetodoPago} />
-              <PurchaseSizes analytics={a} />
+            <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
+              <div className={`${only("compras")} max-lg:-order-1`}><TopExpenses gastos={a.topGastos} expenses={filteredGastos} /></div>
+              <div className={only("habitos")}><WeeklySpending analytics={a} /></div>
+              <div className={only("compras")}><PaymentMethodChart metodos={a.porMetodoPago} /></div>
+              <div className={only("compras")}><PurchaseSizes analytics={a} /></div>
             </div>
           </div>
 
           {/* Cierre con datos de hábito, que no dan para un gráfico */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border rounded-xl border border-border bg-card overflow-hidden">
+          <div className={`grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border rounded-xl border border-border bg-card overflow-hidden ${only("habitos")}`}>
             <div className="px-5 py-4">
               <p className="text-xs font-medium text-muted-foreground">Días con gasto</p>
               <p className="text-2xl font-semibold text-foreground tabular-nums mt-1">{a.diasConGasto}</p>
