@@ -20,6 +20,8 @@ interface BudgetDetailsContentProps {
   availableCategories: CategoriaDB[]
   metodosPago: readonly { id: number; nombre: string }[]
   loading: boolean
+  /** El mes ya tiene un monto fijado: repartirlo por categorías es opcional. */
+  hasLimit?: boolean
   /** Acción en curso en useBudgetDetailsData. */
   pending: string | null
 
@@ -53,6 +55,7 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
   availableCategories,
   metodosPago,
   loading,
+  hasLimit = false,
   pending,
   isCategoryDialogOpen,
   setIsCategoryDialogOpen,
@@ -100,9 +103,9 @@ export const BudgetDetailsContent: React.FC<BudgetDetailsContentProps> = ({
   if (!hayCategorias) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-        <h3 className="text-base font-semibold text-foreground">Este mes aún no tiene categorías</h3>
+        <h3 className="text-base font-semibold text-foreground">{hasLimit ? "¿Quieres repartirlo por categorías?" : "Este mes aún no tiene categorías"}</h3>
         <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-          Agrega categorías una por una o copia la estructura del mes anterior.
+          {hasLimit ? "Es opcional: sirve para saber en qué se va y recibir avisos por categoría." : "Agrega categorías una por una o copia la estructura del mes anterior."}
         </p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center mt-5">
           {availableCategories.length > 0 && (

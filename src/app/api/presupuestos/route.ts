@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthenticatedSupabaseClient } from '@/lib/auth'
+import { BUDGET_LIMIT_ERROR, isBudgetLimit } from '@/lib/budget-limit'
+import { isMissingColumnError } from '@/lib/foreign-tax'
+
+const missingMigration = () => NextResponse.json({ error: 'Falta aplicar la migración del presupuesto con un solo monto (20261023).' }, { status: 503 })
 
 // GET: Obtener todos los presupuestos mensuales, con filtro opcional por año
 export async function GET(req: NextRequest) {
@@ -75,7 +79,11 @@ export async function POST(req: NextRequest) {
   if (authError) return authError
 
   const body = await req.json()
-  const { anio, mes, total, gastos_registrados, tendencia, estado } = body
+  const { anio, mes, gastos_registrados, tendencia, estado, limite } = body
+  if (limite != null && !isBudgetLimit(limite)) return NextResponse.json({ error: BUDGET_LIMIT_ERROR }, { status: 400 })
+  // Con un límite fijado, ese es el presupuesto vigente del mes.
+  const total = limite ?? body.total
+  const row = { anio, mes, total, gastos_registrados, tendencia, ...(limite != null ? { limite } : {}), user_id: userId }
 
   // Validación: solo meses/años actuales o futuros
   const now = new Date()
@@ -105,17 +113,18 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await supabase
     .from('presupuesto_mensual')
-    .insert([{ anio, mes, total, gastos_registrados, tendencia, estado, user_id: userId }])
+    .insert([{ ...row, estado }])
     .select()
 
   if (error) {
+    if (limite != null && isMissingColumnError(error)) return missingMigration()
     console.error('Supabase error details:', error)
     
     // Si es un error de constraint, usar "En progreso" que sabemos que funciona
     if (error.message.includes('presupuesto_mensual_estado_check')) {
       const { data: retryData, error: retryError } = await supabase
         .from('presupuesto_mensual')
-        .insert([{ anio, mes, total, gastos_registrados, tendencia, estado: "En progreso", user_id: userId }])
+        .insert([{ ...row, estado: "En progreso" }])
         .select()
       
       if (retryError) {
@@ -131,22 +140,23 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(data)
 }
 
-// PUT: Actualizar un presupuesto mensual con total presupuestado
+// PUT: Actualizar el total planeado por categorías o, con `limite`, fijar (monto) o quitar (null) el límite del mes
 export async function PUT(req: NextRequest) {
   const { error: authError, supabase, userId } = await getAuthenticatedSupabaseClient(req)
   if (authError) return authError
 
   const body = await req.json()
-  const { presupuesto_mensual_id, total, gastos_registrados } = body
+  const { presupuesto_mensual_id, total, gastos_registrados, limite } = body
+  if (limite != null && !isBudgetLimit(limite)) return NextResponse.json({ error: BUDGET_LIMIT_ERROR }, { status: 400 })
 
-  if (!presupuesto_mensual_id || total === undefined || gastos_registrados === undefined) {
+  if (!presupuesto_mensual_id || (limite == null && total === undefined) || (limite === undefined && gastos_registrados === undefined)) {
     return NextResponse.json({ error: 'Faltan parámetros requeridos: presupuesto_mensual_id, total y gastos_registrados' }, { status: 400 })
   }
 
   // 1. Verificar que el presupuesto pertenece al usuario
   const { data: presupuestoExistente, error: errorPresupuesto } = await supabase
     .from('presupuesto_mensual')
-    .select('id, anio, mes')
+    .select('*')
     .eq('id', presupuesto_mensual_id)
     .eq('user_id', userId)
     .single()
@@ -159,8 +169,10 @@ export async function PUT(req: NextRequest) {
   const { data: presupuestoActualizado, error: errorUpdate } = await supabase
     .from('presupuesto_mensual')
     .update({
-      total: total,
-      gastos_registrados: gastos_registrados
+      // El límite manda: la suma de las categorías (también la que envía la app móvil) no lo pisa.
+      total: limite === undefined ? presupuestoExistente.limite ?? total : limite ?? total,
+      ...(limite !== undefined ? { limite } : {}),
+      ...(gastos_registrados !== undefined ? { gastos_registrados } : {})
     })
     .eq('id', presupuesto_mensual_id)
     .eq('user_id', userId)
@@ -168,6 +180,7 @@ export async function PUT(req: NextRequest) {
     .single()
 
   if (errorUpdate) {
+    if (limite !== undefined && isMissingColumnError(errorUpdate)) return missingMigration()
     console.error('Error al actualizar presupuesto:', errorUpdate)
     return NextResponse.json({ error: 'Error al actualizar el presupuesto' }, { status: 500 })
   }

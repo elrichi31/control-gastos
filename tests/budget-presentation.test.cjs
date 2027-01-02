@@ -34,5 +34,5 @@ test('month comparison explains the baseline and old years never show Actual',()
 })
 test('annual overview maps highest spending to the correct month when an entry is missing',()=>{
  const html=render(YearSummary,{monthlyData:{febrero:data},activeMonths:['enero','febrero'],anio:'2026'})
- assert.match(html,/Febrero/);assert.match(html,/Gasto registrado/);assert.match(html,/\$500\.00/)
+ assert.match(html,/Febrero/);assert.match(html,/Presupuestado/);assert.match(html,/\$500\.00/)
 })

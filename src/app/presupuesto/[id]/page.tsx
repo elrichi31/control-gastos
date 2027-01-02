@@ -12,6 +12,7 @@ import dynamic from "next/dynamic"
 // Con `loading` next/dynamic crea su propio Suspense; sin él la carga sube a app/loading.tsx y tapa toda la página.
 const ExpenseModal = dynamic(() => import("@/components/presupuesto/ExpenseModal"), { loading: () => <OpeningNotice>Abriendo editor…</OpeningNotice> })
 import { BudgetDetailsContent } from "@/components/presupuesto/BudgetDetailsContent"
+import { BudgetLimitDialog } from "@/components/presupuesto/BudgetLimitDialog"
 import { MonthOverview, MonthOverviewSkeleton, monthProgress } from "@/components/presupuesto/MonthOverview"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight, Pencil } from "lucide-react"
@@ -34,6 +35,7 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
   // Estados de modales
   const [isExpenseDialogOpen, setIsExpenseDialogOpen] = useState(false)
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false)
+  const [isLimitDialogOpen, setIsLimitDialogOpen] = useState(false)
 
   // Hook principal de datos
   const budgetData = useBudgetDetailsData(id)
@@ -61,6 +63,10 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
     budgetData.categoriasDB,
     gastosPorCategoria
   )
+
+  // Un monto único fijado para el mes manda sobre la suma de las categorías.
+  const limit = budgetData.presupuestoInfo?.limite ?? null
+  const planned = calculations.getBudgetTotal()
 
   // Manejo de agregar gasto con categoría específica
   const handleAddExpenseClick = (categoryId: number) => {
@@ -116,12 +122,13 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
               ? <Button key={label} asChild variant="outline" size="icon" aria-label={label}><Link href={href}><Icon aria-hidden="true" className="size-4" /></Link></Button>
               : <Button key={label} variant="outline" size="icon" aria-label={label} disabled><Icon aria-hidden="true" className="size-4" /></Button>
           })}
-          <Button asChild><a href="#categorias"><Pencil aria-hidden="true" className="size-4" />Editar presupuesto</a></Button>
+          <Button disabled={loading} onClick={() => setIsLimitDialogOpen(true)}><Pencil aria-hidden="true" className="size-4" />{limit === null && planned === 0 ? "Fijar presupuesto" : "Cambiar monto"}</Button>
         </>} />
 
       <div className="mb-6">
         {loading ? <SkeletonStatus label="Cargando el presupuesto del mes"><MonthOverviewSkeleton /></SkeletonStatus> : <MonthOverview
-          presupuestado={calculations.getBudgetTotal()}
+          presupuestado={limit ?? planned}
+          repartido={limit === null ? undefined : planned}
           gastado={calculations.getSpentTotal()}
           mes={mesPresupuesto}
           anio={anioPresupuesto}
@@ -132,6 +139,7 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
       <div id="categorias" className="scroll-mt-4"><BudgetDetailsContent
         metodosPago={budgetData.metodosPago}
         presupuestoCategorias={budgetData.presupuestoCategorias}
+        hasLimit={limit !== null}
         availableCategories={calculations.getAvailableCategoriesForAdd()}
         loading={loading}
         pending={budgetData.pending}
@@ -182,6 +190,8 @@ export default function BudgetPage({ params }: { params: Promise<{ id: string }>
           </div>
         </DialogContent>
       </Dialog>
+
+      {isLimitDialogOpen && <BudgetLimitDialog anio={anioPresupuesto} mes={mesPresupuesto} planned={planned} onClose={() => setIsLimitDialogOpen(false)} />}
 
       {isExpenseDialogOpen && <ExpenseModal
         open={isExpenseDialogOpen}

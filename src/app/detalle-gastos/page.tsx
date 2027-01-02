@@ -16,6 +16,7 @@ import { FiltrosGastos } from "@/components/detalle-gastos/FiltrosGastos"
 import { ListaGastosAgrupados } from "@/components/detalle-gastos/ListaGastosAgrupados"
 import { useExpenseDetailsData } from "@/hooks/useExpenseDetailsData"
 import { useUndoableDelete } from "@/hooks/useUndoableDelete"
+import { useEmailImportEnabled } from "@/hooks/useEmailImportEnabled"
 import { useExpenseFilters } from "@/hooks/useExpenseFilters"
 import { useExpenseStatistics } from "@/hooks/useExpenseStatistics"
 import { formatMoney, formatDate } from "@/lib/utils"
@@ -24,6 +25,7 @@ export default function DetalleGastosPage() {
   // Data management
   const { data, loading, error, refreshData } = useExpenseDetailsData()
   const { data: session } = useSession()
+  const emailEnabled = useEmailImportEnabled()
 
   // Extract data for easier access
   const gastos = data?.gastos || []
@@ -55,9 +57,9 @@ export default function DetalleGastosPage() {
   if (loading) {
     return (
       <PageShell fill>
-        <PageHeader title="Detalle de gastos" description="Análisis detallado y filtrado de todos tus gastos." actions={<ExportLoading />} />
+        <PageHeader compact title="Detalle de gastos" description="Análisis detallado y filtrado de todos tus gastos." actions={<ExportLoading />} />
         <SkeletonStatus label="Cargando tus gastos" className="space-y-4">
-          <StatTilesSkeleton />
+          <><Skeleton className="h-8 w-56 max-w-full sm:hidden" /><div className="max-sm:hidden"><StatTilesSkeleton /></div></>
           <div className="space-y-2 pt-3">
             <div className="flex flex-wrap gap-2"><Skeleton className="h-11 w-full rounded-lg sm:h-9 sm:w-64" /><Skeleton className="h-10 min-w-0 flex-1 rounded-lg sm:h-9 sm:max-w-36" /><Skeleton className="h-10 min-w-0 flex-1 rounded-lg sm:h-9 sm:max-w-36" />{[0, 1].map(i => <Skeleton key={i} className="hidden h-9 w-36 rounded-lg sm:block" />)}</div>
             <Skeleton className="hidden h-5 w-20 sm:block" />
@@ -87,6 +89,7 @@ export default function DetalleGastosPage() {
       <PageTitle customTitle="Detalle de Gastos - BethaSpend" />
       
       <PageHeader
+        compact
         title="Detalle de gastos"
         description="Análisis detallado y filtrado de todos tus gastos."
         actions={<ExportarDatos gastos={filteredGastos} gastosOriginal={gastos} />}
@@ -109,6 +112,7 @@ export default function DetalleGastosPage() {
           activeFiltersCount={activeFiltersCount}
           showAdvancedFilters={showAdvancedFilters}
           setShowAdvancedFilters={setShowAdvancedFilters}
+          showOrigin={emailEnabled || Boolean(filters.origin)}
         />
 
         {/* Lista de gastos */}

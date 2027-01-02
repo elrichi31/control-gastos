@@ -59,6 +59,7 @@ export function BudgetContent({
           setIsOpen={setIsMonthDialogOpen}
           onAdd={handleAddMonth}
           addingMonth={addingMonth}
+          current={currentMonth > 0 ? { anio: Number(selectedYear), mes: currentMonth } : undefined}
         />
       )
     } else {

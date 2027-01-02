@@ -8,11 +8,11 @@ export async function fetchPresupuestoCategorias(id: string): Promise<Presupuest
   return await res.json()
 }
 
-export async function fetchPresupuestoMensual(id: string): Promise<{ mes: number, anio: number } | null> {
+export async function fetchPresupuestoMensual(id: string): Promise<{ mes: number, anio: number, limite: number | null } | null> {
   const res = await fetch(`/api/presupuestos/${id}`)
   if (!res.ok) throw new Error("Error al cargar el presupuesto")
   const data = await res.json()
-  return { mes: data.mes, anio: data.anio }
+  return { mes: data.mes, anio: data.anio, limite: data.limite == null ? null : Number(data.limite) }
 }
 
 export async function copyFromPreviousMonth(presupuestoMensualId: string): Promise<boolean> {

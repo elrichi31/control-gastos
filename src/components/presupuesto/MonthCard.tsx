@@ -25,7 +25,6 @@ export function MonthCard({ month, data, isCurrentMonth, onRemove, removing = fa
   const variacion = hasData && data.previousMonth > 0
     ? Math.round(((data.total - data.previousMonth) / data.previousMonth) * 100)
     : null
-  const promedio = hasData ? data.total / data.expenses : 0
   const sube = (variacion ?? 0) > 0
 
   return (
@@ -40,11 +39,10 @@ export function MonthCard({ month, data, isCurrentMonth, onRemove, removing = fa
             {actual ? "Actual" : data.status === "completed" ? "Cerrado" : data.status === "pending" ? "Próximo" : "En curso"}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">Gasto registrado</p>
+        <p className="text-xs text-muted-foreground">Presupuesto</p>
         <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums mt-1 break-words">{formatMoney(data.total)}</p>
         <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-muted-foreground tabular-nums">
-          <span>{hasData ? `${data.expenses} ${data.expenses === 1 ? "gasto" : "gastos"}` : "Sin gastos"}</span>
-          {hasData && <span>· {formatMoney(promedio)} promedio</span>}
+          <span>{hasData ? `${data.expenses} ${data.expenses === 1 ? "gasto registrado" : "gastos registrados"}` : "Sin gastos"}</span>
         </div>
         <div className="mt-4 pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
           {variacion !== null ? (
@@ -53,7 +51,7 @@ export function MonthCard({ month, data, isCurrentMonth, onRemove, removing = fa
               <span className="font-medium tabular-nums">{variacion === 0 ? "Sin cambios" : `${Math.abs(variacion)}%`}</span>
               <span className="text-muted-foreground">vs. mes anterior</span>
             </span>
-          ) : <span className="text-xs text-muted-foreground">{hasData ? "Sin base de comparación" : "Configura tus categorías"}</span>}
+          ) : <span className="text-xs text-muted-foreground">{hasData ? "Sin base de comparación" : data.total > 0 ? "Listo para usar" : "Fija tu presupuesto"}</span>}
           <ArrowUpRight aria-hidden="true" className="h-4 w-4 text-primary" />
         </div>
       </Link>

@@ -27,6 +27,7 @@ export const allMonths: MonthData[] = [
 export interface PresupuestoInfo {
   mes: number
   anio: number
+  limite: number | null
 }
 
 export interface ExpenseFormData {

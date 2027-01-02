@@ -10,6 +10,7 @@ Module._load = function (request, ...args) {
   if (request === 'next/navigation') return { usePathname: () => pathname, useSearchParams: () => new URLSearchParams() }
   if (request === 'next-auth/react') return { useSession: () => ({ data: { user: { name: 'Usuario de prueba', email: 'fixture@example.invalid' } } }), signOut: async () => {} }
   if (request === 'next/link') return { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) }
+  if (request === '@/hooks/useEmailImportEnabled') return { useEmailImportEnabled: () => true }
   if (request === '@/components/layout/CronStatus') return { CronStatus: () => null }
   if (request === '@/components/layout/mode-toggle') return { ModeToggle: () => null }
   return load.call(this, request, ...args)

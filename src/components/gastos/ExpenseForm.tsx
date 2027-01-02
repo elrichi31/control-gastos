@@ -175,9 +175,9 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
         </div>}
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <div data-expense-scroll-area="" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:space-y-5 sm:py-5 sm:px-7">
+          <div data-expense-scroll-area="" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3 sm:space-y-5 sm:py-5 sm:px-7">
             {frequent.length > 0 && !formData.description && <div className="min-w-0 space-y-2">
-              <p id="frequent-label" className="text-xs font-medium text-muted-foreground">Repetir uno frecuente</p>
+              <p id="frequent-label" className="max-sm:sr-only text-xs font-medium text-muted-foreground">Repetir uno frecuente</p>
               <HorizontalScroll role="group" aria-labelledby="frequent-label" className="-mx-1 flex flex-nowrap gap-2 px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {frequent.map(item => <button key={item.descripcion} type="button" onClick={() => applyFrequent(item)} className={pill(false)}>{item.descripcion}<span className="tabular-nums text-foreground">{formatMoney(item.monto)}</span></button>)}
               </HorizontalScroll>
@@ -203,7 +203,7 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
             <div className="min-w-0 space-y-2">
               <FieldLabel htmlFor="description">Descripción</FieldLabel>
               <Input id="description" placeholder="Ej. Almuerzo, supermercado, gasolina" value={formData.description} onChange={e => change('description', e.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'description-error' : 'description-hint'} />
-              {errors.description ? fieldError('description') : <p id="description-hint" className="text-xs leading-relaxed text-muted-foreground">Sugerimos categoría y pago según tu historial.</p>}
+              {errors.description ? fieldError('description') : <p id="description-hint" className="hidden text-xs leading-relaxed text-muted-foreground sm:block">Sugerimos categoría y pago según tu historial.</p>}
             </div>
 
             <div className="min-w-0 space-y-2">
@@ -233,21 +233,22 @@ export function ExpenseForm({ repeat, history = [], expenses = [], onSuccess, on
               </div>
             </details>
           </div>
-          <div className="shrink-0 space-y-2 border-t bg-card px-5 py-3 sm:px-7 sm:py-4">
+          <div className="shrink-0 space-y-2 border-t bg-card px-5 py-2.5 sm:px-7 sm:py-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
+              {/* En el teléfono el total ya se ve en el monto; solo cambia si se suman impuestos. */}
+              <div className={`min-w-0 ${foreignTax.enabled ? '' : 'max-sm:hidden'}`}>
                 <p className="text-xs text-muted-foreground">Total</p>
                 <p className="text-2xl font-semibold leading-tight tabular-nums">{formatMoney(breakdown.total)}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className={`flex items-center gap-2 sm:shrink-0 ${foreignTax.enabled ? "shrink-0" : "max-sm:w-full"}`}>
                 {onCancel && <Button size="form" type="button" variant="outline" className="hidden sm:inline-flex" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>}
                 {/* Primero en el DOM: Enter en un campo guarda y cierra, no "agregar otro". */}
-                <Button size="form" type="submit" value="save" className="min-w-36" disabled={!ready} loading={isSubmitting && !another}>{isSubmitting && !another ? "Guardando…" : "Guardar gasto"}</Button>
+                <Button size="form" type="submit" value="save" className={foreignTax.enabled ? "min-w-36" : "min-w-36 max-sm:flex-1"} disabled={!ready} loading={isSubmitting && !another}>{isSubmitting && !another ? "Guardando…" : "Guardar gasto"}</Button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
-              <p className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">{categoryName && breakdown.total > 0 && <>Llevarás <span className="font-semibold tabular-nums text-foreground">{formatMoney(monthTotal)}</span> en {categoryName} ese mes.</>}</p>
-              <Button size="sm" type="submit" value="another" variant="ghost" className="w-full text-muted-foreground sm:-mr-3 sm:w-auto" disabled={!ready || isSubmitting} loading={isSubmitting && another} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">{isSubmitting && another ? "Guardando…" : "Guardar y agregar otro"}</Button>
+            <div className="flex items-center justify-between gap-x-3 sm:flex-wrap">
+              <p className="min-w-0 flex-1 text-xs max-sm:line-clamp-2 sm:basis-48 text-muted-foreground">{categoryName && breakdown.total > 0 && <>Llevarás <span className="font-semibold tabular-nums text-foreground">{formatMoney(monthTotal)}</span> en {categoryName} ese mes.</>}</p>
+              <Button size="sm" type="submit" value="another" variant="ghost" className="-mr-2 shrink-0 px-2 text-muted-foreground sm:-mr-3 sm:px-3.5" disabled={!ready || isSubmitting} loading={isSubmitting && another} title="Guarda y deja la misma categoría, pago y fecha para registrar otro rápido">{isSubmitting && another ? "Guardando…" : "Guardar y agregar otro"}</Button>
             </div>
           </div>
         </div>

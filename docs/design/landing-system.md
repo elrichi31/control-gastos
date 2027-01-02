@@ -4,7 +4,7 @@
 - Scope: public homepage and `src/components/landing` only; mode: Persuade. Dashboard, auth, email review and global theme remain unchanged.
 - Authority: `landing.module.css`, `LandingMotion.tsx`, `Hero.tsx` and `docs/design/landing.md`; this replaces the old flat landing description.
 - Expo informs oversized typography, layered runtime UI and asymmetric panels. User rejected metallic, pastel and muted-material styling: the app's actual palette is the color authority.
-- Existing Inter is inherited without a module font override. No new dependencies or shipping rasters; no global DESIGN.md or sidecar is required for this scoped update.
+- Existing Inter is inherited without a module font override. No new dependencies; the only rasters are the app captures described in landing.md; no global DESIGN.md or sidecar is required for this scoped update.
 
 ## Colors
 Landing and scene aliases reference global HSL tokens from `src/app/globals.css`, inheriting both themes. No independent hex palette.
@@ -22,7 +22,7 @@ Landing and scene aliases reference global HSL tokens from `src/app/globals.css`
 ## Layout
 - Container `min(100% - 48px, 1440px)`; sticky navigation 76px minimum; hero padding 52px/42px, two columns `1fr 1.12fr`, 48px gap.
 - Left-aligned copy and actions alongside a 730px product stage: large monthly workspace, slightly rotated neutral backdrop, expense form overlapping only the lower card edge, not expense rows or amounts. No phone shell or decorative category object.
-- Asymmetric bento: `.9fr 1.1fr`, 24px gap; 900px-minimum budget panel spans two rows, recurring panel 555px, category 445px, statistics spans both columns at 360px.
+- Asymmetric bento: `.9fr 1.1fr`, 24px gap; the budget panel spans two rows and statistics spans both columns; each panel takes its height from a real app capture (356px wide, 420px in the budget panel, 396px in statistics).
 - Features start at 68px; interlude padding 125px/100px; CTA 90px/100px; footer 60px/30px. Section anchors offset 96px.
 - At ≤1100px: tighter navigation, outlined desktop auth action hidden, 24px hero gap, smaller headline and form; secondary available balance hidden.
 - At ≤760px: 16px gutters, 72px navigation, desktop links/auth replaced by disclosure; bento becomes one column with 16px gaps and statistics stacks.
