@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/PasswordInput'
+import { PASSWORD_MIN } from '@/lib/auth/password-policy'
 import { AuthNotice } from '@/components/auth/AuthNotice'
 import { Label } from '@/components/ui/label'
 import { PageTitle } from '@/components/layout/PageTitle'
@@ -34,7 +35,7 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     if (isLoading || success || !token) return
     if (password !== confirm) return setError('Las contraseñas no coinciden')
-    if (password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+    if (password.length < PASSWORD_MIN) return setError(`La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
     setIsLoading(true)
     setError('')
     try {
@@ -69,13 +70,13 @@ export default function ResetPasswordPage() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-foreground">Contraseña nueva</Label>
-                <PasswordInput id="password" autoComplete="new-password" minLength={6} maxLength={128} required
-                  placeholder="Mínimo 6 caracteres" value={password}
+                <PasswordInput id="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required
+                  placeholder={`Mínimo ${PASSWORD_MIN} caracteres`} value={password}
                   onChange={e => { setPassword(e.target.value); if (error) setError('') }} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm" className="text-foreground">Confirmar contraseña</Label>
-                <PasswordInput id="confirm" autoComplete="new-password" minLength={6} maxLength={128} required
+                <PasswordInput id="confirm" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required
                   placeholder="Repite la contraseña" value={confirm}
                   onChange={e => { setConfirm(e.target.value); if (error) setError('') }} />
               </div>
